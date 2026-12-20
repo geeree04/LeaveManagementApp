@@ -76,6 +76,46 @@ public class LeaveRequest {
         // for JPA
     }
 
+    /** A new request always starts as PENDING. Rules are checked by LeaveRules before this. */
+    public static LeaveRequest create(AppUser employee, LeaveType type, LocalDate start, LocalDate end, String note) {
+        LeaveRequest r = new LeaveRequest();
+        r.employee = employee;
+        r.leaveType = type;
+        r.startDate = start;
+        r.endDate = end;
+        r.note = note;
+        r.status = LeaveStatus.PENDING;
+        return r;
+    }
+
+    /** The state changes below only work from PENDING; the service turns a refusal into 409. */
+    public void cancel() {
+        requirePending();
+        status = LeaveStatus.CANCELLED;
+    }
+
+    public void approve(AppUser manager, String comment, Instant now) {
+        requirePending();
+        status = LeaveStatus.APPROVED;
+        decidedBy = manager;
+        decidedAt = now;
+        decisionComment = comment;
+    }
+
+    public void reject(AppUser manager, String comment, Instant now) {
+        requirePending();
+        status = LeaveStatus.REJECTED;
+        decidedBy = manager;
+        decidedAt = now;
+        decisionComment = comment;
+    }
+
+    private void requirePending() {
+        if (status != LeaveStatus.PENDING) {
+            throw new IllegalStateException("Request " + id + " is already " + status);
+        }
+    }
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();
