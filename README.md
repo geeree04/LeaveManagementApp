@@ -1,6 +1,6 @@
 # Leave Management: take-home assessment
 
-> Status: **in progress** (tasks 1–6 of 11). This README grows as the work goes on.
+> Status: **in progress** (tasks 1–7 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -121,6 +121,9 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | Another person's request returns 403, not 404 | Matches the plan's rule (wrong owner → 403). With one small team, hiding which ids exist adds little | Clear "not allowed" message | Test `employeeCannotCancelSomeoneElsesRequest` |
 | 20 Dec | Input mistakes return 400 with a message per field; an overlap or an already-decided request returns 409; errors use one JSON shape (RFC 9457 problem details) | The screens can show the message next to the right field, and tell "fix your input" apart from "something changed meanwhile" | Clear, specific messages | Integration tests check the status and the field name |
 | 20 Dec | "Today" comes from one clock set to `Indian/Mauritius` (`APP_BUSINESS_ZONE`) | Avoids off-by-one-day errors from the server's or browser's time zone; tests can fix the date | Date rules behave the same for everyone | Tests run with a fixed date (Wednesday 5 June 2030) |
+| 20 Dec | UI built with Mantine (React component library); no router, the signed-in role picks the page | Accessible inputs, labels, focus handling and dialogs out of the box, so time goes into the flows; two pages do not need routing | Consistent, keyboard-friendly screens with clear error states | Playwright test signs in and works the form with the keyboard only |
+| 20 Dec | Browser end-to-end tests with Playwright (`frontend/e2e`, `npm run e2e`) against the real Docker stack, using the Edge already on Windows | Proves the screens, the API and the database work together; replaces the "only if time allows" happy path in the plan | Catches broken screens, not just broken endpoints | 5 tests for task 7; screenshots in `docs/evidence/7-*.png` |
+| 20 Dec | The form checks dates in the browser for quick feedback, but the server decides | The browser can be bypassed; the server rules are the ones that count | Fast hints, and still correct if the browser check is skipped | E2E test removes the date picker limit and gets the server's field message |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
