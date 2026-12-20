@@ -1,23 +1,21 @@
-import { useEffect, useState } from 'react'
+import { Center, Loader } from '@mantine/core'
+import { useAuth } from './auth/useAuth'
+import { Layout } from './components/Layout'
+import { EmployeePage } from './pages/EmployeePage'
+import { LoginPage } from './pages/LoginPage'
+import { ManagerPage } from './pages/ManagerPage'
 
-// Skeleton page for task #2: proves the browser reaches the backend through /api.
-// It is replaced by the real sign-in and leave screens in tasks #7 and #8.
+// No router needed: the signed-in user's role decides the page.
 export default function App() {
-  const [status, setStatus] = useState('checking…')
+  const { user, loading } = useAuth()
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((body) => setStatus(body.status))
-      .catch(() => setStatus('unreachable'))
-  }, [])
-
-  return (
-    <main style={{ maxWidth: 640, margin: '4rem auto', padding: '0 1rem' }}>
-      <h1>Leave Management</h1>
-      <p>
-        Backend status: <strong>{status}</strong>
-      </p>
-    </main>
-  )
+  if (loading) {
+    return (
+      <Center mih="100vh">
+        <Loader aria-label="Loading" />
+      </Center>
+    )
+  }
+  if (!user) return <LoginPage />
+  return <Layout>{user.role === 'MANAGER' ? <ManagerPage /> : <EmployeePage />}</Layout>
 }

@@ -1,0 +1,237 @@
+import {
+  Alert, Button, Card, Group, Loader, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Title,
+} from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { StatusBadge } from '../components/StatusBadge'
+import { TYPE_LABELS, formatDateTime, formatRange, todayIso, workingDays } from '../format'
+
+const EMPTY = { leaveType: 'ANNUAL', startDate: '', endDate: '', note: '' }
+
+export function EmployeePage() {
+  const [requests, setRequests] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+
+  // Bumping reloadKey fetches the list again (after a create or cancel).
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = useCallback(() => setReloadKey((k) => k + 1), [])
+
+  useEffect(() => {
+    let active = true
+    api.myRequests()
+      .then((list) => {
+        if (!active) return
+        setRequests(list)
+        setLoadError(null)
+      })
+      .catch((e) => active && setLoadError(e.message))
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
+
+  return (
+    <Stack gap="xl" py="md">
+      <NewRequestForm onCreated={load} />
+      <section aria-labelledby="my-requests-title">
+        <Title order={2} size="h3" id="my-requests-title" mb="sm">My requests</Title>
+        {loadError && (
+          <Alert color="red" variant="light" role="alert" mb="sm">
+            {loadError} <Button variant="subtle" size="compact-sm" onClick={load}>Try again</Button>
+          </Alert>
+        )}
+        {requests === null && !loadError && <Loader size="sm" aria-label="Loading your requests" />}
+        {requests && <MyRequestsTable requests={requests} onChanged={load} />}
+      </section>
+    </Stack>
+  )
+}
+
+function NewRequestForm({ onCreated }) {
+  const [form, setForm] = useState(EMPTY)
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+  const [saving, setSaving] = useState(false)
+
+  const set = (field) => (value) => {
+    setForm((f) => ({ ...f, [field]: value }))
+    setErrors((e) => ({ ...e, [field]: undefined }))
+  }
+  const days = workingDays(form.startDate, form.endDate)
+  // Sick leave may start up to 30 days ago (same rule as the server).
+  const minStart = form.leaveType === 'SICK'
+    ? new Date(Date.parse(`${todayIso()}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10)
+    : todayIso()
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setFormError(null)
+    const local = {}
+    if (!form.startDate) local.startDate = 'Choose a start date.'
+    if (!form.endDate) local.endDate = 'Choose an end date.'
+    if (Object.keys(local).length) {
+      setErrors(local)
+      return
+    }
+    setSaving(true)
+    try {
+      await api.createRequest({ ...form, note: form.note.trim() || null })
+      notifications.show({ color: 'green', title: 'Request sent', message: 'Your request is pending until your manager decides.' })
+      setForm(EMPTY)
+      setErrors({})
+      onCreated()
+    } catch (err) {
+      setErrors(err.fieldErrors || {})
+      setFormError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card withBorder radius="md" padding="lg" component="section" aria-labelledby="new-request-title">
+      <Title order={2} size="h3" id="new-request-title" mb="sm">Request time off</Title>
+      <form onSubmit={onSubmit} noValidate>
+        <Stack>
+          {formError && <Alert color="red" variant="light" role="alert">{formError}</Alert>}
+          <SimpleGrid cols={{ base: 1, sm: 3 }}>
+            <Select
+              label="Type"
+              data={Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))}
+              value={form.leaveType}
+              onChange={(v) => set('leaveType')(v ?? 'ANNUAL')}
+              allowDeselect={false}
+              error={errors.leaveType}
+              required
+            />
+            <TextInput
+              label="First day"
+              type="date"
+              min={minStart}
+              value={form.startDate}
+              onChange={(e) => {
+                const v = e.currentTarget.value
+                set('startDate')(v)
+                if (!form.endDate || form.endDate < v) set('endDate')(v)
+              }}
+              error={errors.startDate}
+              required
+            />
+            <TextInput
+              label="Last day"
+              type="date"
+              min={form.startDate || minStart}
+              value={form.endDate}
+              onChange={(e) => set('endDate')(e.currentTarget.value)}
+              error={errors.endDate}
+              required
+            />
+          </SimpleGrid>
+          <Textarea
+            label="Note (optional)"
+            description={`${form.note.length}/500`}
+            maxLength={500}
+            autosize
+            minRows={2}
+            value={form.note}
+            onChange={(e) => set('note')(e.currentTarget.value)}
+            error={errors.note}
+          />
+          <Group justify="space-between">
+            <Text size="sm" c="dimmed" aria-live="polite">
+              {form.startDate && form.endDate
+                ? `${days} working day${days === 1 ? '' : 's'} (Monday to Friday)`
+                : form.leaveType === 'SICK'
+                  ? 'Sick leave can start up to 30 days ago.'
+                  : 'Weekends are not counted.'}
+            </Text>
+            <Button type="submit" loading={saving}>Send request</Button>
+          </Group>
+        </Stack>
+      </form>
+    </Card>
+  )
+}
+
+function MyRequestsTable({ requests, onChanged }) {
+  const [toCancel, setToCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+
+  if (requests.length === 0) {
+    return <Text c="dimmed">You haven't requested any time off yet. Use the form above to send your first request.</Text>
+  }
+
+  async function confirmCancel() {
+    setCancelling(true)
+    try {
+      await api.cancelRequest(toCancel.id)
+      notifications.show({ color: 'gray', title: 'Request cancelled', message: formatRange(toCancel.startDate, toCancel.endDate) })
+    } catch (err) {
+      notifications.show({ color: 'red', title: "Couldn't cancel", message: err.message })
+    } finally {
+      setCancelling(false)
+      setToCancel(null)
+      onChanged()
+    }
+  }
+
+  return (
+    <>
+      <Table.ScrollContainer minWidth={760}>
+        <Table striped verticalSpacing="sm" highlightOnHover>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th scope="col">Dates</Table.Th>
+              <Table.Th scope="col">Type</Table.Th>
+              <Table.Th scope="col">Days</Table.Th>
+              <Table.Th scope="col">Status</Table.Th>
+              <Table.Th scope="col">Manager's decision</Table.Th>
+              <Table.Th scope="col"><span className="visually-hidden">Actions</span></Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {requests.map((r) => (
+              <Table.Tr key={r.id}>
+                <Table.Td>
+                  <Text size="sm" fw={500}>{formatRange(r.startDate, r.endDate)}</Text>
+                  {r.note && <Text size="xs" c="dimmed">{r.note}</Text>}
+                </Table.Td>
+                <Table.Td>{TYPE_LABELS[r.leaveType]}</Table.Td>
+                <Table.Td>{r.workingDays}</Table.Td>
+                <Table.Td><StatusBadge status={r.status} /></Table.Td>
+                <Table.Td>
+                  {r.decidedAt ? (
+                    <>
+                      {r.decisionComment && <Text size="sm">“{r.decisionComment}”</Text>}
+                      <Text size="xs" c="dimmed">{r.decidedBy?.fullName} · {formatDateTime(r.decidedAt)}</Text>
+                    </>
+                  ) : (
+                    <Text size="xs" c="dimmed">{r.status === 'CANCELLED' ? 'You cancelled this request' : 'Waiting for a decision'}</Text>
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  {r.status === 'PENDING' && (
+                    <Button variant="subtle" color="red" size="xs" onClick={() => setToCancel(r)}
+                      aria-label={`Cancel request for ${formatRange(r.startDate, r.endDate)}`}>
+                      Cancel
+                    </Button>
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Modal opened={!!toCancel} onClose={() => setToCancel(null)} title="Cancel this request?" centered>
+        <Text size="sm" mb="md">
+          {toCancel && `${TYPE_LABELS[toCancel.leaveType]}, ${formatRange(toCancel.startDate, toCancel.endDate)}.`} This can't be undone.
+        </Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => setToCancel(null)}>Keep it</Button>
+          <Button color="red" loading={cancelling} onClick={confirmCancel}>Cancel request</Button>
+        </Group>
+      </Modal>
+    </>
+  )
+}
