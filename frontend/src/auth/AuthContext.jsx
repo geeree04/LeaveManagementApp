@@ -46,6 +46,9 @@ export function AuthProvider({ children }) {
       if (e instanceof ApiError && e.status === 401) {
         throw new ApiError(401, 'Wrong email or password.')
       }
+      if (e instanceof ApiError && e.status === 429) {
+        throw new ApiError(429, 'Too many sign-in attempts. Please wait a minute and try again.')
+      }
       if (e instanceof ApiError && e.status === 403) {
         // CSRF token missing or stale (e.g. the page was open a long time): get a new one and retry once.
         await refreshCsrf()

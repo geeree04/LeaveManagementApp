@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test'
 export const PASSWORD = 'Password123!'
 export const ALICE = 'alice.employee@example.test'
 export const BOB = 'bob.employee@example.test'
@@ -28,4 +29,21 @@ export async function shot(page, name) {
     await page.waitForTimeout(600) // let button and toast animations finish so the picture is clean
     await page.screenshot({ path: `${process.env.EVIDENCE_DIR}/${name}.png`, fullPage: true })
   }
+}
+
+// Fills the request form for a random free week and sends it. If an earlier test run already
+// used that week (overlap message), it tries another week. Returns the Monday it used.
+export async function requestLeave(page, { note, lengthDays = 1 }) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const monday = randomMonday()
+    await page.getByLabel('First day').fill(iso(monday))
+    await page.getByLabel('Last day').fill(iso(monday, lengthDays - 1))
+    if (note !== undefined) await page.getByLabel('Note (optional)').fill(note)
+    await page.getByRole('button', { name: 'Send request' }).click()
+    const sent = page.getByText('Request sent')
+    const overlap = page.getByText('These dates overlap one of your pending or approved requests.')
+    await expect(sent.or(overlap).first()).toBeVisible()
+    if (await sent.isVisible()) return monday
+  }
+  throw new Error('Could not find a free week after 5 tries')
 }

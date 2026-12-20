@@ -1,0 +1,76 @@
+Run on 2026-12-20 23:56 +0400 against http://localhost:8080 (docker compose stack, Git Bash)
+=== auth-check.sh
+PASS GET /api/auth/me while signed out                expected 401, got 401
+PASS GET a protected API while signed out             expected 401, got 401
+PASS GET /api/auth/csrf (sets XSRF-TOKEN cookie)      expected 200, got 200
+PASS Login without the CSRF header                    expected 403, got 403
+PASS Login with a wrong password                      expected 401, got 401
+PASS Login with an unknown email                      expected 401, got 401
+PASS Login as Alice (email in mixed case)             expected 204, got 204
+PASS Session id changes on login                      expected yes, got yes
+PASS GET /api/auth/me while signed in                 expected 200, got 200
+PASS Logout with a wrong CSRF token                   expected 403, got 403
+PASS Logout                                           expected 204, got 204
+PASS GET /api/auth/me after logout                    expected 401, got 401
+Passed: 12  Failed: 0
+
+=== leave-check.sh
+-- access rules (task #5)
+PASS Signed out: list my requests                               expected 401, got 401
+PASS Alice creates a request (Mon-Tue)                          expected 201, got 201
+PASS Bob cancels Alice's request                                expected 403, got 403
+PASS Alice lists everyone's requests (manager only)             expected 403, got 403
+PASS Alice approves (manager only)                              expected 403, got 403
+PASS Maria requests leave (employees only)                      expected 403, got 403
+PASS Bob's list contains only Bob's requests                    expected 0, got 0
+-- leave rules (task #6)
+PASS Annual leave starting yesterday                            expected 400, got 400
+PASS End date before start date                                 expected 400, got 400
+PASS Weekend only (Sat-Sun)                                     expected 400, got 400
+PASS Overlaps Alice's own pending request                       expected 409, got 409
+PASS Same dates for Bob are fine                                expected 201, got 201
+-- decisions (task #6)
+PASS Manager queue (PENDING) loads                              expected 200, got 200
+PASS Alice's request is in the queue                            expected 1, got 1
+PASS Reject without a comment                                   expected 400, got 400
+PASS Maria approves Alice's request                             expected 200, got 200
+PASS Approving it again (first action wins)                     expected 409, got 409
+PASS Alice cancels it after approval                            expected 409, got 409
+PASS Maria rejects Bob's request with a comment                 expected 200, got 200
+PASS Bob sees REJECTED and the comment                          expected 1, got 1
+PASS Alice creates another request                              expected 201, got 201
+PASS Alice cancels her pending request                          expected 200, got 200
+PASS Maria approves the cancelled request                       expected 409, got 409
+PASS Unknown request id                                         expected 404, got 404
+Passed: 24  Failed: 0
+
+=== security-check.sh
+-- browser security headers on the app page
+PASS Content-Security-Policy present                            expected yes, got yes
+PASS CSP blocks other sites' scripts (script-src 'self')        expected 1, got 1
+PASS X-Content-Type-Options: nosniff                            expected yes, got yes
+PASS X-Frame-Options (no framing, against clickjacking)         expected yes, got yes
+PASS Referrer-Policy present                                    expected yes, got yes
+PASS nginx version hidden                                       expected 0, got 0
+-- nothing extra exposed (checked signed in, so 401 can't hide it)
+PASS /api/env not available                                     expected 404, got 404
+PASS /api/beans not available                                   expected 404, got 404
+PASS /api/heapdump not available                                expected 404, got 404
+PASS /api/metrics not available                                 expected 404, got 404
+PASS /api/info not available                                    expected 404, got 404
+PASS /api/configprops not available                             expected 404, got 404
+PASS /api/loggers not available                                 expected 404, got 404
+PASS Health shows status only, no details                       expected 0, got 0
+-- sign-in
+PASS SQL injection in the email                                 expected 401, got 401
+PASS SQL injection with comment                                 expected 401, got 401
+PASS Real sign-in works                                         expected 204, got 204
+PASS Signing in again gives a new session id (fixation)         expected 204, got 204
+PASS Session id changed                                         expected yes, got yes
+PASS Session cookie is HttpOnly                                 expected yes, got yes
+-- errors don't leak internals
+PASS Broken JSON: no exception or stack trace in reply          expected 0, got 0
+PASS Wrong id type: clear message, no internals                 expected 1, got 1
+Passed: 22  Failed: 0
+
+ALL CHECKS PASSED

@@ -1,0 +1,4 @@
+Rate limit check, run 2026-12-20 23:48 +0400 against http://localhost:8080 (Git Bash)
+70 wrong sign-ins sent as fast as possible from one address:
+     49 x 401 (wrong password)
+     21 x 429 (too many attempts)
