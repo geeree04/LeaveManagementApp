@@ -85,7 +85,7 @@ All actions are buttons or links reachable with Tab and usable with Enter/Space,
 - A restart check: `docker compose down` then `up` keeps the data; `down -v` is documented as the destructive reset.
 - A final check that it runs from a fresh clone using only this README.
 
-### 1.9 Planned tasks (tracked on GitHub Projects: *link*)
+### 1.9 Planned tasks (tracked on GitHub Projects: [Leave Management board](https://github.com/users/geeree04/projects/1); starting state: [board on 20 Dec 2026](docs/evidence/board-2026-12-20.png))
 | # | Task | Outcome / done when | Depends on |
 |---|---|---|---|
 | 1 | Plan and board | This plan committed, board created and public | – |
