@@ -1,0 +1,116 @@
+# Leave Management: take-home assessment
+
+> Status: **planning**. No code yet. This README grows as the work goes on.
+
+## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
+
+### 1.1 Problem
+Employees ask for time off through informal messages, then lose track of what they asked for and what was decided. Managers struggle to review requests and tell people the outcome. The goal is one reliable place where an employee asks for leave, a manager decides, and the employee can always come back and see the outcome.
+
+### 1.2 Journey (minimum end-to-end flow)
+1. **Employee** signs in → sees their requests and each one's status.
+2. Employee submits a request (dates, type, optional note) → it's saved as **Pending** and confirmed on screen.
+3. **Manager** signs in → sees the queue of pending requests (who, dates, number of days, note).
+4. Manager **approves**, or **rejects with a required comment** → the decision is saved with who made it and when.
+5. Employee signs in later → sees **Approved** or **Rejected**, plus the manager's comment and the decision date.
+6. Other path: the employee cancels a request while it's still Pending.
+
+### 1.3 Open questions and my answers
+| Question | My answer for this exercise |
+|---|---|
+| How many managers, and who approves whom? | One manager who sees every request. Reporting lines are a later idea. |
+| Track leave balances or allowances? | No. It needs allowance rules, carry-over and so on. Listed as an idea. |
+| Are weekends and public holidays counted? | The number of days shown counts Mon–Fri only. Public holidays aren't handled (limitation). |
+| Can a decision be changed after it's made? | No. Approved and Rejected are final in this version. |
+| Can an employee cancel? | Yes, only while Pending. |
+| Can a manager request leave? | Not in this version (there's nobody to approve it). Documented limitation. |
+| Half days? | No. Whole days only. |
+| How is the employee told about a decision? | On their dashboard when they sign in (status, comment and date). Email notifications are an idea. |
+| Can sick leave be entered after the fact? | Yes. Sick leave is usually reported late, so the "no past dates" rule applies to Annual and Other only. Sick leave may start up to 30 days in the past. |
+| What if two people act on the same request at once (e.g. the employee cancels while the manager approves, or the manager has two tabs open)? | The first action wins. The second gets a clear "this request was already decided/cancelled" error (HTTP 409) and the screen refreshes. |
+| What does "today" mean for date rules? | The server's configured business time zone (Indian/Mauritius, set in the example config), not the browser's. |
+| What if a request covers only a weekend? | Rejected: a request must contain at least one working day (Mon–Fri). |
+
+### 1.4 Assumptions
+- A single small team, one manager, and all users in one time zone.
+- Desktop browser use. A separate mobile experience isn't needed, as the brief says.
+- Users are created by seed data. No self-registration or user admin.
+- Submission: the brief says to submit "through the channel provided", and the email names none, so I'll reply to the assessment email with the public repo link. Neither gives a time on 22 Dec, so I'm treating the deadline as 21 Dec end of day (Mauritius time), with 22 Dec as a buffer.
+- The email invites questions, but the brief says not to contact HR or the hiring team for clarification (§3). I'm following the brief and recording assumptions here instead.
+- All seeded users and passwords are fake and labelled as test accounts (e.g. `alice.employee@example.test`).
+
+### 1.5 Proposed rules
+- An end date can't be before its start date.
+- A request can't start in the past, except Sick leave, which may start up to 30 days back.
+- A request must contain at least one working day (Mon–Fri).
+- The note is optional and at most 500 characters; the rejection comment is required and at most 500 characters.
+- A request can't overlap the employee's own Pending or Approved requests.
+- A rejection must include a comment.
+- Only Pending requests can be approved, rejected or cancelled. Acting on a request that is no longer Pending returns 409 Conflict with a clear message.
+- Every decision stores who decided and when, and is shown to the employee.
+- **Access:** an employee creates requests and can see or cancel only their own. Only the manager sees all requests and decides on them. These rules are enforced in the backend: signed out → 401, wrong role or owner → 403.
+
+### 1.5b Screens and states
+| Screen | Who | Contents | States to handle |
+|---|---|---|---|
+| Sign in | Everyone | Email, password, error message | Wrong credentials, server unreachable, session expired |
+| My requests | Employee | New request form; list of own requests with status badge, days, manager comment, decision date; Cancel button on Pending | Empty list, saving, validation errors from the API, success confirmation |
+| Requests to review | Manager | Pending queue (oldest first) with employee, dates, days, type, note; Approve / Reject (comment box); tab or filter for decided requests | Empty queue, already-decided (409), success confirmation |
+
+All actions are buttons or links reachable with Tab and usable with Enter/Space, with visible focus and labelled form fields.
+
+### 1.6 Priorities
+1. **Must:** sign-in, create request, manager approve/reject, employee sees the outcome, backend access rules, Docker setup, migrations and seed data, README with QA.
+2. **Should:** cancel while pending, overlap check, number of days shown, filtering by status.
+3. **Ideas (not planned, also added to the task board labelled "idea"):** leave balances, several managers and reporting lines, email notifications, public holidays, half days, audit history.
+
+### 1.7 Risks
+| Risk | Mitigation |
+|---|---|
+| React is new to me | Keep to 3 screens, use a UI library, build the frontend after the API is tested |
+| First Docker Compose setup on my own | Get it running on day 2 with empty apps before any features |
+| Docker Desktop on Windows 11 Home | Check installation on day 1. If it fails, decide an alternative early |
+| Access rules only enforced in the UI | Enforce in Spring Security and services, and test with direct API calls |
+| Time (another commitment on Thu evening) | Make Thursday a short day, submit on 21 Dec with 22 Dec as a buffer |
+| AI-written code I can't explain | Small tasks, and I read and run each change before committing |
+| CSRF handling with a cookie session and a React app | Use Spring Security's documented SPA CSRF setup instead of disabling CSRF; test a POST without the token returns 403 |
+| Date and time-zone bugs (off-by-one days) | Store dates as `DATE` (no time), compute "today" in one configured zone, include boundary cases in QA |
+
+### 1.8 How I'll verify
+- Direct API checks (Postman or curl) for every endpoint, including 401 and 403 cases.
+- A manual run through the whole flow across both roles in the browser.
+- A QA table in this README (scenario, steps, expected, actual, pass/fail/not tested), with evidence for the important rows, and a list of defects found, their fixes and retests.
+- A running time log (date, hours, what I did, which AI tools helped and how I checked their output), kept from day 1 for the README's effort section.
+- Keyboard-only pass through the whole journey (no mouse).
+- A restart check: `docker compose down` then `up` keeps the data; `down -v` is documented as the destructive reset.
+- A final check that it runs from a fresh clone using only this README.
+
+### 1.9 Planned tasks (tracked on GitHub Projects: *link*)
+| # | Task | Outcome / done when | Depends on |
+|---|---|---|---|
+| 1 | Plan and board | This plan committed, board created and public | – |
+| 2 | Docker skeleton | `docker compose up` starts the frontend, backend and Postgres; `.env.example` documents every setting; data survives a restart | 1 |
+| 3 | Schema and seed | Migrations create the tables; seed adds 2 employees and 1 manager; re-running doesn't duplicate them | 2 |
+| 4 | Authentication | Login and logout work; protected endpoints return 401 when signed out | 3 |
+| 5 | Access rules | Wrong role or owner returns 403, checked with direct API calls | 4 |
+| 6 | Leave API | Create, list, cancel, approve and reject all work with validation and clear errors | 5 |
+| 7 | Frontend: login and employee page | An employee can sign in, submit a request and see statuses | 6 |
+| 8 | Frontend: manager page | The manager can approve, or reject with a comment; the employee sees the result | 7 |
+| 9 | Feature via pull request | One change merged through a reviewed pull request with validation evidence | 6 |
+| 10 | QA | The QA table is filled and defects are fixed and retested | 8, 9 |
+| 11 | README and clean-checkout check | It runs from a fresh clone following only this README | 10 |
+
+## 2. Plan changes
+_(Add an entry with the date whenever the plan above changes.)_
+
+## 3. Decision log
+| Date | Decision | Why | User impact | How it's verified |
+|---|---|---|---|---|
+| 15 Dec | Spring Boot backend | My strongest stack, so I can explain it at the interview | – | – |
+| 15 Dec | React + Vite frontend | Simpler than Next.js for my first React project; the brief allows any framework except PHP | – | – |
+| 15 Dec | Session-cookie auth with BCrypt (proposed) | _fill in the justification once implemented_ | Users sign in once per session | Login and 401/403 API tests |
+| 15 Dec | One manager, no balances | Keeps the scope to one reliable flow | Simpler, clearer screens | – |
+| 15 Dec | Sick leave may be backdated up to 30 days | Sick leave is usually reported after it starts; blocking it would make the product unusable for that case | Employees can record sickness honestly | QA: backdated Sick accepted, backdated Annual refused |
+| 15 Dec | First action wins on a request (409 on conflict) | Prevents a cancelled request being approved, or a double decision | Clear message instead of silent overwrite | QA: decide the same request in two tabs |
+
+_(Sections still to come: framework choices, setup guide, QA table, defects, limitations, effort and AI use.)_

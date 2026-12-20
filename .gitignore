@@ -1,0 +1,17 @@
+# IDE settings
+.idea/
+*.iml
+.vscode/
+
+# Local environment (real values stay on your machine; .env.example is committed)
+.env
+
+# Build output and dependencies
+backend/target/
+backend/build/
+frontend/node_modules/
+frontend/dist/
+
+# OS files
+.DS_Store
+Thumbs.db
