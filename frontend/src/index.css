@@ -1,10 +1,15 @@
-:root {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
-  color: #1f2937;
-  background: #f9fafb;
+/* Hidden visually but still read by screen readers (e.g. the "Actions" column header). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-body {
-  margin: 0;
+/* Make keyboard focus easy to see everywhere. */
+:focus-visible {
+  outline: 2px solid var(--mantine-color-indigo-6);
+  outline-offset: 2px;
 }
