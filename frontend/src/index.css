@@ -13,3 +13,11 @@
   outline: 2px solid var(--mantine-color-indigo-6);
   outline-offset: 2px;
 }
+
+/* Accessibility: Mantine's default grey ("dimmed") and red text are too light on white for
+   WCAG AA (4.5:1). Use darker shades everywhere. */
+:root,
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: var(--mantine-color-gray-7);
+  --mantine-color-error: var(--mantine-color-red-9);
+}

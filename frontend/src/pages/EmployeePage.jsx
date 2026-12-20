@@ -212,7 +212,7 @@ function MyRequestsTable({ requests, onChanged }) {
                 </Table.Td>
                 <Table.Td>
                   {r.status === 'PENDING' && (
-                    <Button variant="subtle" color="red" size="xs" onClick={() => setToCancel(r)}
+                    <Button variant="subtle" color="red" c="red.9" size="xs" onClick={() => setToCancel(r)}
                       aria-label={`Cancel request for ${formatRange(r.startDate, r.endDate)}`}>
                       Cancel
                     </Button>
@@ -223,13 +223,14 @@ function MyRequestsTable({ requests, onChanged }) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Modal opened={!!toCancel} onClose={() => setToCancel(null)} title="Cancel this request?" centered>
+      <Modal opened={!!toCancel} onClose={() => setToCancel(null)} title="Cancel this request?" centered
+        closeButtonProps={{ "aria-label": "Close" }}>
         <Text size="sm" mb="md">
           {toCancel && `${TYPE_LABELS[toCancel.leaveType]}, ${formatRange(toCancel.startDate, toCancel.endDate)}.`} This can't be undone.
         </Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setToCancel(null)}>Keep it</Button>
-          <Button color="red" loading={cancelling} onClick={confirmCancel}>Cancel request</Button>
+          <Button color="red.9" loading={cancelling} onClick={confirmCancel}>Cancel request</Button>
         </Group>
       </Modal>
     </>

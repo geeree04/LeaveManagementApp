@@ -13,6 +13,7 @@ const theme = createTheme({
   primaryColor: 'indigo',
   fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   defaultRadius: 'md',
+  primaryShade: 8, // darker blue so white button text meets WCAG AA contrast
 })
 
 createRoot(document.getElementById('root')).render(
