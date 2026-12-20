@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
 
-> Status: **in progress** (tasks 1–8 of 11). This README grows as the work goes on.
+> Status: **in progress** (tasks 1–9 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -132,6 +132,7 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | CI with GitHub Actions on every pull request and push to main: backend tests, frontend lint and build, then the full Docker stack with the API checks and browser tests. No deployment step | Every change is proven on a clean Linux machine, not only on my laptop; a pull request is merged only when CI is green. Deployment is optional in the brief | Reviewers can trust that main builds and works | The CI badge above, and the checks on each pull request |
 | 20 Dec | Security pass (see the checklist in the pull request): parameterised queries only, inputs limited and validated, request bodies mapped to small records (no mass assignment), security headers and CSP, sign-in rate limit in nginx (about 20 a minute per address, burst 100, then 429), session id changed at sign-in, `COOKIE_SECURE` for HTTPS | Shows each common attack is closed and proves it with tests, instead of only saying so | Safe by default; clear message when sign-in is slowed down | `SecurityIntegrationTest`, `qa/security-check.sh`, `e2e/security.spec.js`; 70 fast wrong sign-ins gave 49 × 401 then 21 × 429 (with the earlier burst of 50) |
 | 20 Dec | Lists load each request with its employee and decider in one SQL query (`join fetch`, relations lazy by default, open-in-view off); indexes on (employee, start date) and (status, created) | Avoids the N+1 problem, where a list of 100 requests would run 200 extra queries | Lists stay fast as data grows | `QueryCountTest`: 60+ requests listed with at most 2 SQL statements |
+| 21 Dec | Task 9 feature: when reviewing, the manager sees who else is off on overlapping dates (other employees' pending or approved requests), in the list and in the decision dialog. Employees never see it | The manager's real question is "can the team cope that week?". The status filter first planned for task 9 was already built in task 8, so this replaces it. It reuses the overlap rule and needs no new tables | Better decisions without opening another screen | `WhoElseIsOffTest` (4), a browser test, and `QueryCountTest` (still at most 3 queries)|
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
