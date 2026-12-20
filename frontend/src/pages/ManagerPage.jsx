@@ -88,6 +88,7 @@ export function ManagerPage() {
                   <Table.Td>
                     <Text size="sm">{formatRange(r.startDate, r.endDate)}</Text>
                     {r.note && <Text size="xs" c="dimmed">{r.note}</Text>}
+                    {r.status === 'PENDING' && <AlsoOff people={r.alsoOff} />}
                   </Table.Td>
                   <Table.Td>{TYPE_LABELS[r.leaveType]}</Table.Td>
                   <Table.Td>{r.workingDays}</Table.Td>
@@ -135,6 +136,20 @@ export function ManagerPage() {
   )
 }
 
+// Who else is off on overlapping dates (pending or approved), to help judge team cover.
+function AlsoOff({ people }) {
+  if (!people?.length) return null
+  return (
+    // Dark orange: about 7:1 contrast on white (WCAG AA needs 4.5:1).
+    <Text size="xs" c="#9a3412" mt={4}>
+      Also off:{' '}
+      {people
+        .map((p) => `${p.fullName}, ${formatRange(p.startDate, p.endDate)} (${p.status === 'APPROVED' ? 'approved' : 'pending'})`)
+        .join('; ')}
+    </Text>
+  )
+}
+
 function DecisionDialog({ deciding, onClose, onDone }) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
@@ -178,9 +193,12 @@ function DecisionDialog({ deciding, onClose, onDone }) {
       {r && (
         <form onSubmit={submit} noValidate>
           <Stack>
-            <Text size="sm">
-              {r.employee.fullName}: {TYPE_LABELS[r.leaveType]}, {formatRange(r.startDate, r.endDate)} ({r.workingDays} working day{r.workingDays === 1 ? '' : 's'})
-            </Text>
+            <div>
+              <Text size="sm">
+                {r.employee.fullName}: {TYPE_LABELS[r.leaveType]}, {formatRange(r.startDate, r.endDate)} ({r.workingDays} working day{r.workingDays === 1 ? '' : 's'})
+              </Text>
+              <AlsoOff people={r.alsoOff} />
+            </div>
             <Textarea
               label={reject ? 'Reason (the employee will see this)' : 'Comment (optional)'}
               description={`${comment.length}/500`}

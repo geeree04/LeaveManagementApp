@@ -66,7 +66,26 @@ public class LeaveService {
     public List<LeaveRequestResponse> forManager(List<LeaveStatus> statuses) {
         var wanted = statuses == null || statuses.isEmpty()
                 ? EnumSet.allOf(LeaveStatus.class) : EnumSet.copyOf(statuses);
-        return requests.findByStatuses(wanted).stream().map(LeaveRequestResponse::from).toList();
+        List<LeaveRequest> list = requests.findByStatuses(wanted);
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        // Who else is off: one extra query for the whole date range of the list, then matched in
+        // memory, so the number of queries doesn't grow with the number of requests (no N+1).
+        LocalDate from = list.stream().map(LeaveRequest::getStartDate).min(LocalDate::compareTo).orElseThrow();
+        LocalDate to = list.stream().map(LeaveRequest::getEndDate).max(LocalDate::compareTo).orElseThrow();
+        List<LeaveRequest> active = requests.findActiveBetween(from, to);
+        return list.stream().map(r -> LeaveRequestResponse.from(r, alsoOff(r, active))).toList();
+    }
+
+    /** Other employees' pending or approved requests that overlap {@code r}. */
+    private static List<LeaveRequestResponse.AlsoOff> alsoOff(LeaveRequest r, List<LeaveRequest> active) {
+        return active.stream()
+                .filter(o -> !o.getEmployee().getId().equals(r.getEmployee().getId()))
+                .filter(o -> !o.getStartDate().isAfter(r.getEndDate()) && !o.getEndDate().isBefore(r.getStartDate()))
+                .map(o -> new LeaveRequestResponse.AlsoOff(
+                        o.getEmployee().getFullName(), o.getStartDate(), o.getEndDate(), o.getStatus()))
+                .toList();
     }
 
     public LeaveRequestResponse approve(String email, long id, DecisionRequest in) {
