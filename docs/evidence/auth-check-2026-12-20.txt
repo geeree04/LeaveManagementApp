@@ -1,0 +1,14 @@
+Run on 2026-12-20 23:13 +0400 against http://localhost:8080 (docker compose stack, Git Bash)
+PASS GET /api/auth/me while signed out                expected 401, got 401
+PASS GET a protected API while signed out             expected 401, got 401
+PASS GET /api/auth/csrf (sets XSRF-TOKEN cookie)      expected 200, got 200
+PASS Login without the CSRF header                    expected 403, got 403
+PASS Login with a wrong password                      expected 401, got 401
+PASS Login with an unknown email                      expected 401, got 401
+PASS Login as Alice (email in mixed case)             expected 204, got 204
+PASS Session id changes on login                      expected yes, got yes
+PASS GET /api/auth/me while signed in                 expected 200, got 200
+PASS Logout with a wrong CSRF token                   expected 403, got 403
+PASS Logout                                           expected 204, got 204
+PASS GET /api/auth/me after logout                    expected 401, got 401
+Passed: 12  Failed: 0
