@@ -99,3 +99,34 @@ test('manager can review with the keyboard only', async ({ browser, page }) => {
   await expect(page.getByText('Request approved')).toBeVisible()
   await alice.context.close()
 })
+
+test('when reviewing, the manager sees who else is off on the same dates (task #9)', async ({ browser, page }) => {
+  const stamp = Date.now()
+  const alice = await createRequest(browser, ALICE, `Overlap A ${stamp}`)
+  // Bob asks for the same two days as Alice.
+  const bob = await (await browser.newContext()).newPage()
+  await signIn(bob, BOB)
+  const aliceRow = alice.page.getByRole('row').filter({ hasText: `Overlap A ${stamp}` })
+  const dates = await aliceRow.locator('p').first().innerText() // e.g. "Mon, 4 Nov 2030 – Tue, 5 Nov 2030"
+  const [start, end] = dates.split(' – ').map((d) => new Date(`${d.replace(/^\w+, /, '')} UTC`).toISOString().slice(0, 10))
+  await bob.getByLabel('First day').fill(start)
+  await bob.getByLabel('Last day').fill(end)
+  await bob.getByLabel('Note (optional)').fill(`Overlap B ${stamp}`)
+  await bob.getByRole('button', { name: 'Send request' }).click()
+  await expect(bob.getByText('Request sent')).toBeVisible()
+
+  await signIn(page, MARIA)
+  const row = page.getByRole('row').filter({ hasText: `Overlap A ${stamp}` })
+  await expect(row.getByText(/Also off: Bob Test \(employee\), .* \(pending\)/)).toBeVisible()
+  await shot(page, '9-01-who-else-is-off')
+  await row.getByRole('button', { name: /^Approve/ }).click()
+  await expect(page.getByRole('dialog').getByText(/Also off: Bob Test/)).toBeVisible()
+  await shot(page, '9-02-who-else-is-off-dialog')
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve request' }).click()
+  await expect(page.getByText('Request approved')).toBeVisible()
+
+  // Bob's row now says Alice is off (approved).
+  const bobRow = page.getByRole('row').filter({ hasText: `Overlap B ${stamp}` })
+  await expect(bobRow.getByText(/Also off: Alice Test \(employee\), .* \(approved\)/)).toBeVisible()
+  await alice.context.close()
+})
