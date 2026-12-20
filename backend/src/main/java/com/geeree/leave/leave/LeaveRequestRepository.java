@@ -38,4 +38,13 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
               and r.status in (com.geeree.leave.leave.LeaveStatus.PENDING, com.geeree.leave.leave.LeaveStatus.APPROVED)
               and r.startDate <= :end and r.endDate >= :start""")
     boolean overlapsActive(Long employeeId, LocalDate start, LocalDate end);
+
+    /** Everyone's pending or approved requests touching a date range, with the employee loaded. */
+    @Query("""
+            select r from LeaveRequest r
+            join fetch r.employee
+            where r.status in (com.geeree.leave.leave.LeaveStatus.PENDING, com.geeree.leave.leave.LeaveStatus.APPROVED)
+              and r.startDate <= :to and r.endDate >= :from
+            order by r.startDate asc, r.id asc""")
+    List<LeaveRequest> findActiveBetween(LocalDate from, LocalDate to);
 }
