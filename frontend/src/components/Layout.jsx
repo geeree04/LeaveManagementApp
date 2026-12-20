@@ -12,7 +12,7 @@ export function Layout({ children }) {
             <Title order={1} size="h3">Leave Management</Title>
             {user && (
               <Group gap="md">
-                <Text size="sm" c="dimmed">
+                <Text size="sm" c="dimmed" visibleFrom="sm">
                   {user.fullName} · {user.role === 'MANAGER' ? 'Manager' : 'Employee'}
                 </Text>
                 <Button variant="default" size="xs" onClick={logout}>

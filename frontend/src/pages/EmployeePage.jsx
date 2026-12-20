@@ -168,7 +168,8 @@ function MyRequestsTable({ requests, onChanged }) {
       await api.cancelRequest(toCancel.id)
       notifications.show({ color: 'gray', title: 'Request cancelled', message: formatRange(toCancel.startDate, toCancel.endDate) })
     } catch (err) {
-      notifications.show({ color: 'red', title: "Couldn't cancel", message: err.message })
+      // A 401 already sent the user back to sign-in with its own message; don't add a second one.
+      if (err.status !== 401) notifications.show({ color: 'red', title: "Couldn't cancel", message: err.message })
     } finally {
       setCancelling(false)
       setToCancel(null)
