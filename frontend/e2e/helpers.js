@@ -1,0 +1,31 @@
+export const PASSWORD = 'Password123!'
+export const ALICE = 'alice.employee@example.test'
+export const BOB = 'bob.employee@example.test'
+export const MARIA = 'maria.manager@example.test'
+
+export async function signIn(page, email, password = PASSWORD) {
+  await page.goto('/')
+  await page.getByLabel('Email').fill(email)
+  await page.getByRole('textbox', { name: 'Password' }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+// A random Monday 2 to 40 years ahead, so re-runs never collide with earlier data.
+export function randomMonday() {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7) + 7 * (100 + Math.floor(Math.random() * 1900)))
+  return d
+}
+
+export function iso(date, plusDays = 0) {
+  const d = new Date(date)
+  d.setUTCDate(d.getUTCDate() + plusDays)
+  return d.toISOString().slice(0, 10)
+}
+
+export async function shot(page, name) {
+  if (process.env.EVIDENCE_DIR) {
+    await page.waitForTimeout(600) // let button and toast animations finish so the picture is clean
+    await page.screenshot({ path: `${process.env.EVIDENCE_DIR}/${name}.png`, fullPage: true })
+  }
+}
