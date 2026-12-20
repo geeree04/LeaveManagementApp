@@ -1,5 +1,7 @@
 # Leave Management: take-home assessment
 
+[![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
+
 > Status: **in progress** (tasks 1–8 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
@@ -126,6 +128,7 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | The form checks dates in the browser for quick feedback, but the server decides | The browser can be bypassed; the server rules are the ones that count | Fast hints, and still correct if the browser check is skipped | E2E test removes the date picker limit and gets the server's field message |
 | 20 Dec | The manager page opens on "To review" (pending, oldest first), with filters for Approved, Rejected and All; approve and reject each open a short dialog | The queue is the daily job; filters cover "what did I decide" without a second page. A dialog makes the reason step hard to skip by accident | Fewer clicks for the common case; rejections always carry a reason | E2E tests for approve, reject (reason required) and keyboard use |
 | 20 Dec | When a decision gets 409 (the employee cancelled or another tab decided first), the page says so and reloads the list | First action wins on the server; the screen must not pretend the second action worked | No silent overwrite; the manager sees the current state | E2E test: employee cancels while the manager has the page open |
+| 20 Dec | CI with GitHub Actions on every pull request and push to main: backend tests, frontend lint and build, then the full Docker stack with the API checks and browser tests. No deployment step | Every change is proven on a clean Linux machine, not only on my laptop; a pull request is merged only when CI is green. Deployment is optional in the brief | Reviewers can trust that main builds and works | The CI badge above, and the checks on each pull request |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
@@ -137,5 +140,6 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D3 | 20 Dec | Trivial | Running the check script | Typing `bash` in PowerShell starts the Linux shell inside Docker Desktop, not Git Bash, so the script didn't run. | The setup guide will say to run the `qa/` scripts from Git Bash. | – |
 | D4 | 20 Dec | Minor | Code review | On a Windows clone, Git could convert `qa/*.sh`, `mvnw` and the Dockerfiles to Windows line endings, which breaks them in Git Bash and in the Linux containers. | `.gitattributes` keeps Unix line endings for those files. | To be confirmed in the clean-checkout check (task 11). |
 | D5 | 20 Dec | Trivial | `qa/leave-check.sh` | Two bugs in the check script itself, not the app: (a) it read the JSON response wrongly, so a correct REJECTED result was reported as a failure; (b) running it twice in the same minute reused the same dates and hit the overlap rule. | (a) the response is split per request before matching; (b) each run picks a random week and retries if that week is taken. | The API response was checked by hand and was correct. The script was run 4 times in a row: all checks pass. |
+| D6 | 20 Dec | Minor | Writing the CI workflow | `backend/mvnw` and the `qa/` scripts were stored in Git without the "executable" flag (committed from Windows), so `./mvnw test` would fail with "permission denied" on a Mac or Linux clone. The Docker build was not affected (it runs `chmod`). | The executable flag is now set in Git. | CI runs `./mvnw verify` on Linux and passes. |
 
 _(Sections still to come: framework choices, setup guide, QA table, limitations, effort and AI use.)_
