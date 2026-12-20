@@ -1,17 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { ALICE, BOB, MARIA, iso, randomMonday, shot, signIn } from './helpers'
+import { ALICE, BOB, MARIA, requestLeave, shot, signIn } from './helpers'
 
 // Creates a request as an employee in a separate browser session; returns its note (unique).
 async function createRequest(browser, email, note) {
   const context = await browser.newContext()
   const page = await context.newPage()
   await signIn(page, email)
-  const monday = randomMonday()
-  await page.getByLabel('First day').fill(iso(monday))
-  await page.getByLabel('Last day').fill(iso(monday, 1))
-  await page.getByLabel('Note (optional)').fill(note)
-  await page.getByRole('button', { name: 'Send request' }).click()
-  await expect(page.getByText('Request sent')).toBeVisible()
+  await requestLeave(page, { note, lengthDays: 2 })
   return { context, page }
 }
 

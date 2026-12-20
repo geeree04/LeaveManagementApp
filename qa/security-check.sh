@@ -29,9 +29,10 @@ check "X-Frame-Options (no framing, against clickjacking)"   yes "$(has_header X
 check "Referrer-Policy present"                              yes "$(has_header Referrer-Policy)"
 check "nginx version hidden"                                 0   "$(grep -ci '^server: nginx/' "$TMP/headers")"
 
-echo "-- nothing extra exposed"
+echo "-- nothing extra exposed (checked signed in, so 401 can't hide it)"
+login maria.manager@example.test 'Password123!' >/dev/null
 for p in env beans heapdump metrics info configprops loggers; do
-  check "/api/$p not available"                              404 "$(curl -s -o /dev/null -w '%{http_code}' "$B/api/$p")"
+  check "/api/$p not available"                              404 "$(curl -s -o /dev/null -w '%{http_code}' -b "$TMP/jar" "$B/api/$p")"
 done
 check "Health shows status only, no details"                 0   "$(curl -s "$B/api/health" | grep -c '"components"\|"details"')"
 
