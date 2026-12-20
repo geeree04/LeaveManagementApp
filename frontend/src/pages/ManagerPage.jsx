@@ -97,11 +97,11 @@ export function ManagerPage() {
                   <Table.Td>
                     {r.status === 'PENDING' ? (
                       <Group gap="xs" wrap="nowrap">
-                        <Button size="xs" color="green" onClick={() => setDeciding({ request: r, action: 'approve' })}
+                        <Button size="xs" color="teal.9" onClick={() => setDeciding({ request: r, action: 'approve' })}
                           aria-label={`Approve ${r.employee.fullName}, ${formatRange(r.startDate, r.endDate)}`}>
                           Approve
                         </Button>
-                        <Button size="xs" color="red" variant="outline" onClick={() => setDeciding({ request: r, action: 'reject' })}
+                        <Button size="xs" color="red.9" variant="outline" onClick={() => setDeciding({ request: r, action: 'reject' })}
                           aria-label={`Reject ${r.employee.fullName}, ${formatRange(r.startDate, r.endDate)}`}>
                           Reject
                         </Button>
@@ -173,7 +173,7 @@ function DecisionDialog({ deciding, onClose, onDone }) {
   }
 
   return (
-    <Modal opened={!!deciding} onClose={onClose} centered
+    <Modal opened={!!deciding} onClose={onClose} centered closeButtonProps={{ "aria-label": "Close" }}
       title={reject ? 'Reject this request?' : 'Approve this request?'}>
       {r && (
         <form onSubmit={submit} noValidate>
@@ -198,7 +198,7 @@ function DecisionDialog({ deciding, onClose, onDone }) {
             />
             <Group justify="flex-end">
               <Button variant="default" onClick={onClose}>Back</Button>
-              <Button type="submit" color={reject ? 'red' : 'green'} loading={saving}>
+              <Button type="submit" color={reject ? "red.9" : "teal.9"} loading={saving}>
                 {reject ? 'Reject request' : 'Approve request'}
               </Button>
             </Group>
