@@ -1,6 +1,6 @@
 # Leave Management: take-home assessment
 
-> Status: **in progress** (tasks 1–7 of 11). This README grows as the work goes on.
+> Status: **in progress** (tasks 1–8 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -124,6 +124,8 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | UI built with Mantine (React component library); no router, the signed-in role picks the page | Accessible inputs, labels, focus handling and dialogs out of the box, so time goes into the flows; two pages do not need routing | Consistent, keyboard-friendly screens with clear error states | Playwright test signs in and works the form with the keyboard only |
 | 20 Dec | Browser end-to-end tests with Playwright (`frontend/e2e`, `npm run e2e`) against the real Docker stack, using the Edge already on Windows | Proves the screens, the API and the database work together; replaces the "only if time allows" happy path in the plan | Catches broken screens, not just broken endpoints | 5 tests for task 7; screenshots in `docs/evidence/7-*.png` |
 | 20 Dec | The form checks dates in the browser for quick feedback, but the server decides | The browser can be bypassed; the server rules are the ones that count | Fast hints, and still correct if the browser check is skipped | E2E test removes the date picker limit and gets the server's field message |
+| 20 Dec | The manager page opens on "To review" (pending, oldest first), with filters for Approved, Rejected and All; approve and reject each open a short dialog | The queue is the daily job; filters cover "what did I decide" without a second page. A dialog makes the reason step hard to skip by accident | Fewer clicks for the common case; rejections always carry a reason | E2E tests for approve, reject (reason required) and keyboard use |
+| 20 Dec | When a decision gets 409 (the employee cancelled or another tab decided first), the page says so and reloads the list | First action wins on the server; the screen must not pretend the second action worked | No silent overwrite; the manager sees the current state | E2E test: employee cancels while the manager has the page open |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
