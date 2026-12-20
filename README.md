@@ -1,6 +1,6 @@
 # Leave Management: take-home assessment
 
-> Status: **planning**. No code yet. This README grows as the work goes on.
+> Status: **in progress** (tasks 1–4 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -103,14 +103,28 @@ All actions are buttons or links reachable with Tab and usable with Enter/Space,
 ## 2. Plan changes
 _(Add an entry with the date whenever the plan above changes.)_
 
+| Date | Change | Why |
+|---|---|---|
+| 20 Dec | The day-by-day schedule is compressed: tasks 1–4 on 20 Dec, the rest on 21 Dec, with 22 Dec kept as a buffer. | Work started later than planned; the task order and scope are unchanged. |
+| 20 Dec | Stronger testing than section 1.8. Added: (1) automated backend integration tests (JUnit + Testcontainers against a real PostgreSQL 18) for each feature, including the leave rules and access rules; (2) `qa/run-all.sh`, which re-runs every direct API check script as a regression run before each commit; (3) every defect gets a severity (Critical / Major / Minor / Trivial). The manual end-to-end journey stays as planned; an automated browser run of the main path is added only if time allows. Frontend component tests are not planned (listed as a limitation). | Automated tests are optional in the brief, but the rules and access checks are the riskiest part, and repeatable tests show they still hold after every change. Three small screens are covered better by the end-to-end pass than by component tests. |
+
 ## 3. Decision log
 | Date | Decision | Why | User impact | How it's verified |
 |---|---|---|---|---|
 | 15 Dec | Spring Boot backend | My strongest stack, so I can explain it at the interview | – | – |
 | 15 Dec | React + Vite frontend | Simpler than Next.js for my first React project; the brief allows any framework except PHP | – | – |
-| 15 Dec | Session-cookie auth with BCrypt (proposed) | _fill in the justification once implemented_ | Users sign in once per session | Login and 401/403 API tests |
+| 15 Dec, implemented 20 Dec | Session-cookie auth with BCrypt, using Spring Security's form login at `POST /api/auth/login` | The server keeps the session, so the browser only holds an HttpOnly cookie that scripts can't read (no tokens in browser storage). The frontend and API share one origin through nginx, so no CORS is needed. Using Spring's built-in login gives a new session id on login (against session fixation) and a fresh CSRF token. CSRF protection stays on in Spring's SPA mode (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). | Users sign in once; the session ends on logout or after 30 minutes idle | `qa/auth-check.sh` (12 checks) and `AuthIntegrationTest` (7 tests) |
 | 15 Dec | One manager, no balances | Keeps the scope to one reliable flow | Simpler, clearer screens | – |
 | 15 Dec | Sick leave may be backdated up to 30 days | Sick leave is usually reported after it starts; blocking it would make the product unusable for that case | Employees can record sickness honestly | QA: backdated Sick accepted, backdated Annual refused |
 | 15 Dec | First action wins on a request (409 on conflict) | Prevents a cancelled request being approved, or a double decision | Clear message instead of silent overwrite | QA: decide the same request in two tabs |
 
-_(Sections still to come: framework choices, setup guide, QA table, defects, limitations, effort and AI use.)_
+## 4. Defects found and fixed
+Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
+
+| ID | Date | Severity | Found by | Defect | Fix | Retest |
+|---|---|---|---|---|---|---|
+| D1 | 20 Dec | Major | Manual SQL check of the constraints | A REJECTED request with no comment at all was accepted by the database, breaking the rule "a rejection must include a comment". In SQL a check on a NULL value counts as passed. | The constraint now requires `decision_comment IS NOT NULL` as well as non-blank (fixed before commit 957f8ef). | Inserting a rejection with no comment, and with only spaces, is refused. Pass. |
+| D2 | 20 Dec | Minor | `qa/auth-check.sh` | A login with no CSRF token returned 401 instead of 403. It was still refused, so nothing got through, but the status was misleading. Spring forwarded the 403 to its `/error` page, which itself required sign-in. | `/error` is allowed for everyone. | `qa/auth-check.sh` returns 403. Pass. Note: the MockMvc test can't detect this, because MockMvc doesn't forward to `/error`. |
+| D3 | 20 Dec | Trivial | Running the check script | Typing `bash` in PowerShell starts the Linux shell inside Docker Desktop, not Git Bash, so the script didn't run. | The setup guide will say to run the `qa/` scripts from Git Bash. | – |
+
+_(Sections still to come: framework choices, setup guide, QA table, limitations, effort and AI use.)_
