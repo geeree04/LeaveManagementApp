@@ -2,7 +2,20 @@
 
 [![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
 
-> Status: **in progress** (tasks 1–10 of 11). This README grows as the work goes on.
+> Status: **complete, in final review** (tasks 1–11 of 11). Three QA rows are my own manual pass, marked *to do* in section 5.
+
+A small web app where employees request time off, a manager approves or rejects with a comment, and employees see the outcome. Spring Boot, React, PostgreSQL, all started with Docker Compose.
+
+**Quick start** (needs Docker; details in [section 7](#7-setup-guide)):
+```bash
+git clone https://github.com/geeree04/LeaveManagementApp.git
+cd LeaveManagementApp
+cp .env.example .env
+docker compose up --build -d --wait
+```
+Then open http://localhost:8080 and sign in as `alice.employee@example.test` (employee) or `maria.manager@example.test` (manager), password `Password123!`. These are fake test accounts.
+
+**Contents:** [1. Initial plan](#1-initial-plan-written-15-dec-2026-committed-20-dec-2026-before-any-code) · [2. Plan changes](#2-plan-changes) · [3. Decision log](#3-decision-log) · [4. Defects](#4-defects-found-and-fixed) · [5. QA](#5-qa) · [6. Framework choices](#6-framework-choices) · [7. Setup guide](#7-setup-guide) · [8. What works and how it was verified](#8-what-works-and-how-it-was-verified) · [9. Limitations and next steps](#9-limitations-and-next-steps) · [10. Effort and AI use](#10-effort-and-ai-use)
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -192,8 +205,119 @@ Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evid
 | 25 | Phone width | 390 px wide | Usable; tables scroll sideways | Pass after fix D13 | Claude | screens/19, 29 |
 | 26 | Data survives restart | `docker compose down` then `up`; restart backend | Same data; healthy | Pass | Claude | [restart check](docs/evidence/restart-check-2026-12-21.txt) |
 | 27 | Full journey by hand | Employee requests → manager rejects with reason and approves another → employee sees both | Works and feels right | **To do** | **Geeree** | – |
-| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | See task 11 | Claude (task 11); **Geeree: to do** | – |
+| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | Pass | Claude (task 11); **Geeree: to do** | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-21.txt) |
 
 **Totals on 21 Dec:** backend 48 tests, API checks 3 scripts (all pass), browser tests 17 (all pass), plus the 26 screenshots. Rows 23, 27 and 28 still need my own manual pass.
 
-_(Sections still to come: framework choices, setup guide, limitations, effort and AI use.)_
+## 6. Framework choices
+| Part | Choice | Why |
+|---|---|---|
+| Backend | Java 25, Spring Boot 4.2 (Web MVC, Security, Data JPA, Validation, Actuator) | I know Java and Spring best, so the time went into rules and tests. Spring Security gives sessions, CSRF and method-level role checks without custom code. |
+| Database | PostgreSQL 18 with Flyway migrations | Real constraints (CHECKs, foreign keys) back up the rules in the code; migrations make the schema repeatable; Hibernate only validates it (`ddl-auto=validate`). |
+| Frontend | React 19 with Vite, JavaScript, Mantine UI | React was new to me, so a component library with accessible inputs, dialogs and focus handling kept the three screens small and consistent. No router: the role decides the page. |
+| Serving | nginx serves the built app and forwards `/api` to the backend | One address for the browser, so no CORS; it's also where the security headers and the sign-in rate limit live. |
+| Auth | Form login, HttpOnly session cookie, CSRF tokens (Spring's SPA setup) | No tokens kept in JavaScript, nothing to store in the browser, and logout really ends the session. |
+| Tests | JUnit 5 + Testcontainers, MockMvc; curl scripts; Playwright; axe-core | Each level catches a different class of bug (see section 8). Testcontainers runs the backend tests on the same PostgreSQL as production. |
+| CI | GitHub Actions | Every pull request is built and tested on a clean Linux machine; nothing is merged red. |
+| Not used | Lombok, TypeScript, a state library | Java records cover the DTOs; entities have getters only so state changes go through methods with rules. TypeScript and a state library would add setup without much gain for three screens. |
+
+## 7. Setup guide
+
+### Run the app
+**Needs:** Docker Desktop (or Docker Engine with Compose v2) and Git. Ports 8080 (app) and 5432 (database, on localhost only) must be free; change `APP_PORT` or `DB_PORT` in `.env` if not.
+
+```bash
+git clone https://github.com/geeree04/LeaveManagementApp.git
+cd LeaveManagementApp
+cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+docker compose up --build -d --wait
+```
+The first build takes a few minutes (it downloads Java, Node and the libraries). Then open **http://localhost:8080**.
+
+| Test account (fake) | Role | Password |
+|---|---|---|
+| `alice.employee@example.test` | Employee | `Password123!` |
+| `bob.employee@example.test` | Employee | `Password123!` |
+| `maria.manager@example.test` | Manager | `Password123!` |
+
+The seed also adds four sample requests (dates relative to the day you first start it), so both pages have something to show.
+
+| To… | Run |
+|---|---|
+| Stop, keeping the data | `docker compose down` |
+| Start again | `docker compose up -d --wait` |
+| Reset everything (**deletes all data**, then re-seeds on the next start) | `docker compose down -v` |
+| See the logs | `docker compose logs -f backend` |
+| Open the database (DBeaver, psql) | `localhost:5432`, database, user and password from `.env` |
+
+### Run the tests
+| What | How | Needs | Runs automatically? |
+|---|---|---|---|
+| Backend unit and integration tests (48) | `cd backend` then `./mvnw test` (Windows: `mvnw.cmd test`) | JDK 25, Docker running (Testcontainers starts its own PostgreSQL) | Yes, CI on every pull request |
+| API checks against the running app (3 scripts) | `bash qa/run-all.sh` with the app running | bash and curl; **on Windows use Git Bash** (in PowerShell, `bash` starts WSL instead, see D3) | Yes, CI |
+| Browser tests (17) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
+| Same, with a browser you already have | `PW_CHANNEL=msedge npm run e2e` (or `chrome`) | Edge or Chrome | – |
+| Screenshot tour of every screen | `docker compose down -v`, `docker compose up -d --wait`, then `SCREENS_DIR=../docs/evidence/screens npx playwright test e2e/screens.spec.js` | as above | No, run by hand |
+| Lint the frontend | `cd frontend` then `npm run lint` | Node 24 | Yes, CI |
+
+The API checks and browser tests add requests on dates years ahead, so they can be re-run; use `docker compose down -v` for a clean database.
+
+### Settings (`.env`)
+| Setting | Default | Meaning |
+|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `leave`, `leave`, `change-me-local-only` | Database name and login (local only) |
+| `APP_PORT` | `8080` | Where the app is served |
+| `DB_PORT` | `5432` | Database port on localhost, for tools like DBeaver |
+| `APP_BUSINESS_ZONE` | `Indian/Mauritius` | Time zone that decides what "today" is for the date rules |
+| `COOKIE_SECURE` (backend) | `false` | Set to `true` when served over HTTPS |
+
+## 8. What works and how it was verified
+| Part | Status | Verified by |
+|---|---|---|
+| Sign in / out, session expiry message | **Working, verified** | `AuthIntegrationTest`, `auth-check.sh`, browser tests, screenshots |
+| Employee: request, see status and decision, cancel while pending | **Working, verified** | `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`, `journey.spec.js` |
+| All date and overlap rules (README 1.5) | **Working, verified** | `LeaveRulesTest` (fixed "today"), integration tests, curl checks |
+| Manager: queue, filters, approve, reject with reason, "who else is off" | **Working, verified** | `manager.spec.js`, `WhoElseIsOffTest`, `journey.spec.js` |
+| First action wins (409) | **Working, verified** | Integration test and a two-browser test |
+| Access rules (401 / 403) | **Working, verified** | Integration tests, `leave-check.sh`; a mutation check showed the tests catch a missing ownership check |
+| Security (injection, headers, rate limit, session) | **Working, verified** | `SecurityIntegrationTest`, `security-check.sh`, `security.spec.js` |
+| Performance of lists (no N+1) | **Working, verified** | `QueryCountTest` |
+| Accessibility | **Working, verified by automation**; a full manual screen-reader test was **not done** | axe scan on every screen and dialog, keyboard-only tests |
+| Docker setup, data kept on restart | **Working, verified** | CI starts the stack from `.env.example`; restart check |
+| Fresh clone following only this README | **Verified by Claude** on 21 Dec (see below); my own run is QA row 28 | – |
+| Phone-sized screens | **Works, not designed for it**: tables scroll sideways | Screenshots 19 and 29 |
+| Server-down and empty states | **Verified with a replaced API reply** (screenshots `-stubbed`) | Screenshot tour |
+| Behaviour under heavy load, many users | **Untested** | – |
+| Several managers, balances, holidays | **Not built** (out of scope, see section 9) | – |
+
+**Fresh-clone check (21 Dec):** the repository was cloned into a new, empty folder outside my working copy; following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services, and the API checks passed against it. See [docs/evidence/fresh-clone-check-2026-12-21.txt](docs/evidence/fresh-clone-check-2026-12-21.txt).
+
+## 9. Limitations and next steps
+**Known limitations**
+- One manager sees every request; no teams or reporting lines. A manager can't request leave.
+- No leave balances or allowances, no public holidays (the day count is Monday to Friday), no half days.
+- Decisions are final; there is no history of changes beyond who decided and when.
+- Employees learn about decisions on their page only; no email.
+- Lists are not paginated. Fine for one small team; would need paging for hundreds of requests.
+- Sign-in: no account lockout. The rate limit is per address, kept in nginx memory, and resets when nginx restarts. No password reset or user admin: users come from the seed.
+- Runs locally only: no deployment, so HTTPS and HSTS are left to the hosting setup (`COOKIE_SECURE=true` is ready for it).
+- The CSP allows inline styles because the UI library sets style attributes; scripts are limited to the app's own.
+- Date fields follow the browser's own date format (for example mm/dd/yyyy in a US-English browser).
+- On phones the tables scroll sideways; the app was built for desktop, as the brief allows.
+- Two requests saved at the same instant could both pass the overlap check (it isn't locked at the database level). Very unlikely for one person; a database exclusion constraint would close it.
+- No frontend unit tests: the screens are covered by browser tests instead.
+
+**Next steps, in order:** email on decisions (#14), leave balances (#12), public holidays in the day count (#15), audit history (#17), then teams and several managers (#13). All are on the [board](https://github.com/users/geeree04/projects/1) as ideas.
+
+## 10. Effort and AI use
+
+> **Draft for me to confirm before submitting.** The 20–21 Dec times come from the commit history; the 15 Dec planning time is my own estimate.
+
+| Date | Time spent (approx.) | What |
+|---|---|---|
+| 15 Dec | _[to confirm]_ | Read the brief, wrote the plan (section 1), set up the board |
+| 20 Dec | _[to confirm]_ | Docker, schema, sign-in; reviewed and committed tasks 1–4 |
+| 20–21 Dec (evening and overnight) | about 5 hours of agent work, from the commit times (19:30 to 00:30 +04:00) | Tasks 5–11 built by Claude on separate branches, each merged only after all tests and CI passed |
+| 21 Dec | _[to confirm]_ | My review of the work, the manual QA rows, and submission |
+
+**AI use.** I used **Claude** (Claude Code, Anthropic) as a coding agent throughout, working on my laptop. I set the plan, rules and priorities (section 1), and Claude proposed and wrote most of the code, tests and scripts. Every change went through a branch and pull request with its test results, and I set the rule that nothing is merged unless all tests pass. I reviewed tasks 1–4 commit by commit. Tasks 5–9 were merged overnight under that rule, and I reviewed them the next day. Tasks 10 and 11 were left for me to review before merging. To check the AI's output, I didn't rely on it saying it worked. It had to show evidence: tests at three levels, CI on a clean machine, mutation checks (breaking a rule on purpose to confirm a test fails), screenshots of every state, and the defects table, where every bug it found or caused is logged with a severity. _[I'll add here which parts I changed myself and anything I disagreed with.]_
