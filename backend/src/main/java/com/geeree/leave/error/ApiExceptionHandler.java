@@ -9,6 +9,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Turns refusals into one JSON shape (RFC 9457 problem details) that the frontend can show:
@@ -36,6 +37,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail handle(HttpMessageNotReadableException ex) {
         return handle(new ApiException(HttpStatus.BAD_REQUEST, "The request could not be read. Check the dates and leave type."));
+    }
+
+    /** A value in the URL has the wrong type, e.g. a letter as the id or an unknown status. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail handle(MethodArgumentTypeMismatchException ex) {
+        return handle(new ApiException(HttpStatus.BAD_REQUEST, "The value of '" + ex.getName() + "' is not valid."));
     }
 
     /** Two people changed the same request at once; the second one loses (first action wins). */
