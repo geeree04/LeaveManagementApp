@@ -1,6 +1,6 @@
 # Leave Management: take-home assessment
 
-> Status: **in progress** (tasks 1–4 of 11). This README grows as the work goes on.
+> Status: **in progress** (tasks 1–6 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -117,6 +117,10 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 15 Dec | One manager, no balances | Keeps the scope to one reliable flow | Simpler, clearer screens | – |
 | 15 Dec | Sick leave may be backdated up to 30 days | Sick leave is usually reported after it starts; blocking it would make the product unusable for that case | Employees can record sickness honestly | QA: backdated Sick accepted, backdated Annual refused |
 | 15 Dec | First action wins on a request (409 on conflict) | Prevents a cancelled request being approved, or a double decision | Clear message instead of silent overwrite | QA: decide the same request in two tabs |
+| 20 Dec | Access rules are checked twice: the role on each endpoint (`@PreAuthorize`) and ownership and state in the service | A missing annotation alone can't expose another person's request; the service rules hold whatever calls them | Employees only ever see and change their own requests | `LeaveApiIntegrationTest` (access tests) and `qa/leave-check.sh`; removing the ownership check makes a test fail |
+| 20 Dec | Another person's request returns 403, not 404 | Matches the plan's rule (wrong owner → 403). With one small team, hiding which ids exist adds little | Clear "not allowed" message | Test `employeeCannotCancelSomeoneElsesRequest` |
+| 20 Dec | Input mistakes return 400 with a message per field; an overlap or an already-decided request returns 409; errors use one JSON shape (RFC 9457 problem details) | The screens can show the message next to the right field, and tell "fix your input" apart from "something changed meanwhile" | Clear, specific messages | Integration tests check the status and the field name |
+| 20 Dec | "Today" comes from one clock set to `Indian/Mauritius` (`APP_BUSINESS_ZONE`) | Avoids off-by-one-day errors from the server's or browser's time zone; tests can fix the date | Date rules behave the same for everyone | Tests run with a fixed date (Wednesday 5 June 2030) |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
@@ -126,5 +130,7 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D1 | 20 Dec | Major | Manual SQL check of the constraints | A REJECTED request with no comment at all was accepted by the database, breaking the rule "a rejection must include a comment". In SQL a check on a NULL value counts as passed. | The constraint now requires `decision_comment IS NOT NULL` as well as non-blank (fixed before commit 957f8ef). | Inserting a rejection with no comment, and with only spaces, is refused. Pass. |
 | D2 | 20 Dec | Minor | `qa/auth-check.sh` | A login with no CSRF token returned 401 instead of 403. It was still refused, so nothing got through, but the status was misleading. Spring forwarded the 403 to its `/error` page, which itself required sign-in. | `/error` is allowed for everyone. | `qa/auth-check.sh` returns 403. Pass. Note: the MockMvc test can't detect this, because MockMvc doesn't forward to `/error`. |
 | D3 | 20 Dec | Trivial | Running the check script | Typing `bash` in PowerShell starts the Linux shell inside Docker Desktop, not Git Bash, so the script didn't run. | The setup guide will say to run the `qa/` scripts from Git Bash. | – |
+| D4 | 20 Dec | Minor | Code review | On a Windows clone, Git could convert `qa/*.sh`, `mvnw` and the Dockerfiles to Windows line endings, which breaks them in Git Bash and in the Linux containers. | `.gitattributes` keeps Unix line endings for those files. | To be confirmed in the clean-checkout check (task 11). |
+| D5 | 20 Dec | Trivial | `qa/leave-check.sh` | Two bugs in the check script itself, not the app: (a) it read the JSON response wrongly, so a correct REJECTED result was reported as a failure; (b) running it twice in the same minute reused the same dates and hit the overlap rule. | (a) the response is split per request before matching; (b) each run picks a random week and retries if that week is taken. | The API response was checked by hand and was correct. The script was run 4 times in a row: all checks pass. |
 
 _(Sections still to come: framework choices, setup guide, QA table, limitations, effort and AI use.)_
