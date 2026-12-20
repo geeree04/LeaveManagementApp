@@ -53,9 +53,15 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Start the stack exactly as a reviewer would
+        # Retries if an outside download (Maven Central, Docker Hub) has a hiccup (D7).
         run: |
           cp .env.example .env
-          docker compose up --build -d --wait
+          for attempt in 1 2 3; do
+            docker compose up --build -d --wait && exit 0
+            echo "Attempt $attempt failed, retrying in 30 seconds"
+            sleep 30
+          done
+          exit 1
 
       - name: API checks (qa/run-all.sh)
         run: bash qa/run-all.sh
