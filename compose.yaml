@@ -10,6 +10,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-leave}
       POSTGRES_USER: ${POSTGRES_USER:-leave}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      # For database tools such as DBeaver. Bound to 127.0.0.1, so only this computer can connect.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
