@@ -1,0 +1,4 @@
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 in com.geeree.leave.LeaveApplicationTests
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 in com.geeree.leave.auth.AuthIntegrationTest
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0 in com.geeree.leave.leave.LeaveApiIntegrationTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 in com.geeree.leave.leave.LeaveRulesTest
