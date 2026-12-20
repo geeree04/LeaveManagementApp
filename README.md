@@ -264,6 +264,8 @@ The seed also adds four sample requests (dates relative to the day you first sta
 
 The API checks and browser tests add requests on dates years ahead, so they can be re-run; use `docker compose down -v` for a clean database.
 
+**Opening the code in IntelliJ IDEA:** open the repository folder, then right-click `backend/pom.xml` → **Add as Maven Project** so the backend is recognised (JDK 25).
+
 ### Settings (`.env`)
 | Setting | Default | Meaning |
 |---|---|---|
@@ -295,21 +297,25 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 **Fresh-clone check (21 Dec):** the repository was cloned into a new, empty folder outside my working copy; following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services in 89 seconds. Then all API checks (58), the backend tests (48) and the browser tests (17) passed in that copy. See [docs/evidence/fresh-clone-check-2026-12-21.txt](docs/evidence/fresh-clone-check-2026-12-21.txt).
 
 ## 9. Limitations and next steps
-**Known limitations**
-- One manager sees every request; no teams or reporting lines. A manager can't request leave.
-- No leave balances or allowances, no public holidays (the day count is Monday to Friday), no half days.
-- Decisions are final; there is no history of changes beyond who decided and when.
-- Employees learn about decisions on their page only; no email.
-- Lists are not paginated. Fine for one small team; would need paging for hundreds of requests.
-- Sign-in: no account lockout. The rate limit is per address, kept in nginx memory, and resets when nginx restarts. No password reset or user admin: users come from the seed.
-- Runs locally only: no deployment, so HTTPS and HSTS are left to the hosting setup (`COOKIE_SECURE=true` is ready for it).
+**Known limitations** (and what the app does instead)
+- **One manager, no teams.** Maria sees every request. Managers can't request leave in the app, because nobody could approve it (she can't approve her own). With teams and reporting lines (#13), a manager's own leave would go to their manager.
+- **No leave balance or yearly allowance.** Any number of days can be requested; the manager's approval is the only limit. Balances are the next big feature (#12).
+- **Whole days only.** No half days (morning or afternoon) or hours. They would change the day count, the overlap rule (a morning and an afternoon on the same day can both be valid), the database and both screens, so they were left out on purpose (#16).
+- **Public holidays are not excluded.** The day count is Monday to Friday; a request over a public holiday counts that day (#15).
+- **Approved leave can't be cancelled.** An employee can cancel only while a request is pending; decisions are final, and there is no history beyond who decided and when (#17). Changing approved leave means asking the manager outside the app.
+- **No editing.** To change a pending request, the employee cancels it and sends a new one.
+- **No cap on length or how far ahead.** A request may run for weeks, or start years ahead (the automated tests use dates decades ahead); the manager decides whether that's reasonable. Only the start date is limited, in the past.
+- **Team cover is shown, not enforced.** The manager sees who else is off on the same dates (task 9), but nothing stops several people being off together; that's the manager's call.
+- **No email.** Employees see decisions on their page only (#14).
+- **Lists are not paginated.** Fine for one small team; hundreds of requests would need paging.
+- **Sign-in:** no account lockout. The rate limit is per address, kept in nginx memory, and resets when nginx restarts. No password reset or user admin: users come from the seed.
+- **Runs locally only:** no deployment, so HTTPS and HSTS are left to the hosting setup (`COOKIE_SECURE=true` is ready for it).
 - The CSP allows inline styles because the UI library sets style attributes; scripts are limited to the app's own.
 - Date fields follow the browser's own date format (for example mm/dd/yyyy in a US-English browser).
 - On phones the tables scroll sideways; the app was built for desktop, as the brief allows.
 - Two requests saved at the same instant could both pass the overlap check (it isn't locked at the database level). Very unlikely for one person; a database exclusion constraint would close it.
 - No frontend unit tests: the screens are covered by browser tests instead.
-
-**Next steps, in order:** email on decisions (#14), leave balances (#12), public holidays in the day count (#15), audit history (#17), then teams and several managers (#13). All are on the [board](https://github.com/users/geeree04/projects/1) as ideas.
+**Next steps, in order:** email on decisions (#14), leave balances (#12), public holidays in the day count (#15), half days (#16), audit history with cancelling approved leave (#17), then teams and several managers (#13). All are on the [board](https://github.com/users/geeree04/projects/1) as ideas.
 
 ## 10. Effort and AI use
 
