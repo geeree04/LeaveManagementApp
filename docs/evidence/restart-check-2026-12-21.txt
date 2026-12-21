@@ -1,0 +1,8 @@
+Restart check, run 2026-12-21 00:22 +0400 (Git Bash, Docker Desktop)
+Before: requests=7 users=3 last_id=7
+ Network leavemanagementapp_default Removed 
+ Container leavemanagementapp-frontend-1 Healthy 
+After docker compose down + up: requests=7 users=3 last_id=7
+ Container leavemanagementapp-backend-1 Started 
+After backend restart, health: {"groups":["liveness","readiness"],"status":"UP"}
+Flyway migrations applied: 2
