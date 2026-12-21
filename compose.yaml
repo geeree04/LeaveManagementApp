@@ -28,6 +28,7 @@ services:
       DB_USER: ${POSTGRES_USER:-leave}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       APP_BUSINESS_ZONE: ${APP_BUSINESS_ZONE:-Indian/Mauritius}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       db:
         condition: service_healthy
