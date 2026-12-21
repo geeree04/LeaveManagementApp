@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
 
-> Status: **in progress** (tasks 1–9 of 11). This README grows as the work goes on.
+> Status: **in progress** (tasks 1–10 of 11). This README grows as the work goes on.
 
 ## 1. Initial plan (written 15 Dec 2026, committed 20 Dec 2026, before any code)
 
@@ -150,5 +150,50 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D9 | 20 Dec | Trivial | Security pass | A wrong value in the URL (for example `/api/leave-requests/abc/cancel` or an unknown status) got Spring's default error format instead of the app's. No internals leaked, but the shape was inconsistent. | Handled with a clear message in the usual format. | `SecurityIntegrationTest`, `qa/security-check.sh`. |
 | D10 | 20 Dec | Trivial | Browser tests | A test could fail when its random dates hit a week used by an earlier run (overlap rule). A test problem, not an app problem. | Tests pick another week if the first one is taken. | Browser tests run 3 times in a row: all pass. |
 | D11 | 20 Dec | Major | Automatic accessibility scan (axe) | Several texts were below the WCAG AA contrast ratio of 4.5:1: grey helper text (3.3:1), the green Approve and blue Send buttons, red Reject and Cancel buttons, and the yellow Pending badge (2.7:1). The dialog close buttons had no name for screen readers. Accessibility is part of the brief, so this counts as a rule not met. | Darker shades for grey, red, green and blue, dark text on the status badges, and a "Close" label on the dialog close buttons. | The scan passes on every screen, filter, error state and dialog. |
+| D12 | 21 Dec | Minor | QA screenshot tour | When the session had expired and the employee pressed Cancel, the sign-in page showed the correct "session expired" message, plus a second, confusing toast saying "Couldn't cancel: Something went wrong". | No error toast for a 401; the sign-in message is enough. | New browser test `an expired session returns to sign-in with one clear message`. |
+| D13 | 21 Dec | Trivial | QA screenshot tour (phone width) | On a phone, the header squeezed the user's name, role and Sign out button into the title's line. | The name and role are hidden below tablet width; Sign out stays. | Screenshots 19 and 29. |
 
-_(Sections still to come: framework choices, setup guide, QA table, limitations, effort and AI use.)_
+
+## 5. QA
+
+Each row says **how it was executed**, so automated runs are never presented as manual ones:
+- **Auto**: an automated test, run on every pull request by CI (name in brackets).
+- **Claude**: Claude drove a headless browser or curl against the running stack and saved the evidence; a person has not checked it yet.
+- **Geeree**: a manual run by me in my own browser. Rows still marked *to do* are my manual pass, planned before submission.
+
+Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 21 Dec). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real.
+
+| # | Scenario | Steps | Expected | Result | How executed | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Start from scratch | `cp .env.example .env`, `docker compose up --build -d --wait` | 3 healthy containers, app on port 8080 | Pass | Auto (CI job "Docker stack") + Claude | CI runs |
+| 2 | Sign in, wrong password | Wrong password for Alice | "Wrong email or password.", stays on sign-in | Pass | Auto (`employee.spec.js`, `auth-check.sh`) | screens/03 |
+| 3 | Sign in, empty fields | Press Sign in with nothing typed | "Enter your email and password." | Pass | Claude | screens/02 |
+| 4 | Server unreachable | Sign in while the API can't be reached | "Can't reach the server…" | Pass (stubbed) | Claude | screens/04 |
+| 5 | Session expired | Session ends, then an action | Back to sign-in with "Your session has expired" and no other error | Pass after fix D12 | Auto (`employee.spec.js`) | screens/05 |
+| 6 | Too many sign-ins | 70 fast wrong sign-ins | 429 after the burst, clear message | Pass | Claude (curl) | [rate-limit](docs/evidence/rate-limit-2026-12-20.txt) |
+| 7 | Employee requests leave | Annual, Mon–Sun, with note | 201, Pending, "5 working days", toast | Pass | Auto (`employee.spec.js`, `LeaveApiIntegrationTest`) | screens/13, 14 |
+| 8 | Missing fields | Send with no dates | Message under each date field | Pass | Auto (`accessibility.spec.js`) + Claude | screens/11 |
+| 9 | Date rules | Past start (annual), end before start, weekend only, sick 31 days back | 400 with a message on the right field | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) | screens/15 (overlap), [7-05](docs/evidence/7-05-past-date-refused.png) |
+| 10 | Sick leave backdating | Sick leave starting 30 days ago | Accepted; hint shown | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`) | screens/12 |
+| 11 | Overlap with own request | Same dates again | 409 "These dates overlap…" | Pass | Auto (all three levels) | screens/15 |
+| 12 | Cancel a pending request | Cancel, confirm | Cancelled; no Cancel button after | Pass | Auto (`employee.spec.js`) | screens/16 |
+| 13 | Empty list | Employee with no requests | Friendly empty message | Pass (stubbed) | Claude | screens/18 |
+| 14 | Manager queue | Sign in as Maria | Pending only, oldest first, "Also off" where dates overlap | Pass | Auto (`manager.spec.js`, `WhoElseIsOffTest`) | screens/20 |
+| 15 | Approve with comment | Approve, comment | Approved; who and when saved; employee sees it | Pass | Auto (`manager.spec.js`, `journey.spec.js`) | screens/21, 22, 28 |
+| 16 | Reject needs a reason | Reject with no reason, then with one | Error first; then Rejected and employee sees the reason | Pass | Auto (all three levels) | screens/23, 28 |
+| 17 | Filters | Approved, Rejected, All | Matching requests with decision details | Pass | Auto (`accessibility.spec.js` opens each) + Claude | screens/24–26 |
+| 18 | First action wins | Employee cancels while manager decides | 409 "Already changed", list refreshes | Pass | Auto (`manager.spec.js`, `LeaveApiIntegrationTest`) | screens/27 |
+| 19 | Empty queue | Nothing pending | "Nothing to review" | Pass (stubbed) | Claude | screens/30 |
+| 20 | Access rules | Employee uses manager actions; another employee's request; signed out | 403 / 403 / 401 | Pass | Auto (`LeaveApiIntegrationTest`, `leave-check.sh`) | [regression](docs/evidence/regression-security-2026-12-20.txt) |
+| 21 | Security | Injection text, extra fields, headers, hidden endpoints, session id rotation | Nothing changes or leaks | Pass | Auto (`SecurityIntegrationTest`, `security-check.sh`, `security.spec.js`) | PR #25 |
+| 22 | Performance | List 60+ requests | At most 3 SQL statements | Pass | Auto (`QueryCountTest`) | PR #25, #27 |
+| 23 | Keyboard only | Whole journey without a mouse | Every action reachable, focus visible | Pass (automated parts) | Auto (`employee.spec.js`, `manager.spec.js`) + Claude; **Geeree: to do** | screens/17 |
+| 24 | Accessibility scan | axe, WCAG 2.1 AA, every screen and dialog | No violations | Pass after fix D11 | Auto (`accessibility.spec.js`) | PR #26 |
+| 25 | Phone width | 390 px wide | Usable; tables scroll sideways | Pass after fix D13 | Claude | screens/19, 29 |
+| 26 | Data survives restart | `docker compose down` then `up`; restart backend | Same data; healthy | Pass | Claude | [restart check](docs/evidence/restart-check-2026-12-21.txt) |
+| 27 | Full journey by hand | Employee requests → manager rejects with reason and approves another → employee sees both | Works and feels right | **To do** | **Geeree** | – |
+| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | See task 11 | Claude (task 11); **Geeree: to do** | – |
+
+**Totals on 21 Dec:** backend 48 tests, API checks 3 scripts (all pass), browser tests 17 (all pass), plus the 26 screenshots. Rows 23, 27 and 28 still need my own manual pass.
+
+_(Sections still to come: framework choices, setup guide, limitations, effort and AI use.)_

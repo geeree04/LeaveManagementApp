@@ -80,3 +80,13 @@ test('signing out returns to sign-in, and the API refuses the old session', asyn
   expect(status).toBe(401)
   await shot(page, '7-06-signed-out')
 })
+
+test('an expired session returns to sign-in with one clear message (D12)', async ({ page, context }) => {
+  await signIn(page, ALICE)
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
+  await context.clearCookies({ name: 'JSESSIONID' }) // what the 30-minute timeout looks like to the browser
+  await page.getByRole('button', { name: /Cancel request for/ }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel request' }).click()
+  await expect(page.getByText('Your session has expired. Please sign in again.')).toBeVisible()
+  await expect(page.getByText("Couldn't cancel")).toHaveCount(0)
+})
