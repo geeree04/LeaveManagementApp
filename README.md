@@ -176,6 +176,7 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D14 | 22 Dec | Trivial | Running the app by hand | In the employee's table, a long manager comment squeezed the Status column, and the badge was cut to "APPROV…". | The badge keeps at least its own width. | New browser test `badges.spec.js`: failed before the fix (31 badges cut at 1280 px), passes after. |
 | D15 | 22 Dec | Trivial | Running the whole browser suite several times in a row | Two test-script bugs made a browser test fail now and then: a helper could see an older "Request sent" toast still on screen, and one test picked a random week without retrying when it was already taken. The app itself was fine. | The helper waits for a new toast; the test uses the same retry as the others. | 3 full runs in a row, 19/19 each. |
 | D16 | 22 Dec | Minor | CI emails | Maven Central answered "429 Too Many Requests" to GitHub's machines, so CI failed before any test ran, in the backend job (which had no retry) and again in the Docker job (whose three 30-second retries were too short). The code was fine; the same commits passed on a re-run. | Both jobs now download Maven and the libraries first, with 4 tries and growing waits (1 to 4 minutes). | CI green on PR #31 and main. |
+| D17 | 22 Dec | Minor | Final review of the whole repository | The settings table lists `COOKIE_SECURE`, but `compose.yaml` never passed it to the backend, so setting it in `.env` did nothing. | Compose passes it on; `.env.example` documents it (default `false`). | With `true`, the session cookie carries `Secure`; all suites pass. |
 
 
 ## 5. QA
@@ -185,7 +186,7 @@ Each row says **how it was executed**, so automated runs are never presented as 
 - **Claude**: Claude drove a headless browser or curl against the running stack on my laptop and saved the evidence, which I then looked through.
 - **Me**: I did it by hand, in my own browser or database tool.
 
-Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 22 Dec, with the final code). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real.
+Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 22 Dec, with the final code). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real. The older `docs/evidence/7-*`, `8-*` and `9-*` screenshots were taken as each task was merged and are linked from those pull requests; `7-*` and `8-*` show the colours from before the contrast fix (D11).
 
 | # | Scenario | Steps | Expected | Result | How executed | Evidence |
 |---|---|---|---|---|---|---|
@@ -286,7 +287,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | `APP_PORT` | `8080` | Where the app is served |
 | `DB_PORT` | `5432` | Database port on localhost, for tools like DBeaver |
 | `APP_BUSINESS_ZONE` | `Indian/Mauritius` | Time zone that decides what "today" is for the date rules |
-| `COOKIE_SECURE` (backend) | `false` | Set to `true` when served over HTTPS |
+| `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS |
 
 ## 8. What works and how it was verified
 | Part | Status | Verified by |
