@@ -1,0 +1,25 @@
+Final check from a fresh clone, run 2026-12-22 02:53 +0400 on Windows 11 (Git Bash, Docker Desktop)
+Cloned https://github.com/geeree04/LeaveManagementApp.git (branch docs/11-final-readme = main + the README PR, commit 7a604fe) into a new empty folder
+Line endings of scripts (expect LF): qa/run-all.sh 0 CRLF, backend/mvnw 0 CRLF
+$ cp .env.example .env
+$ docker compose up --build -d --wait
+ Container grubbs-final-db-1 Healthy 
+ Container grubbs-final-backend-1 Healthy 
+ Container grubbs-final-frontend-1 Healthy 
+(took 19 s)
+$ curl http://localhost:8080/api/health
+{"groups":["liveness","readiness"],"status":"UP"}
+$ bash qa/run-all.sh
+Passed: 12  Failed: 0
+Passed: 24  Failed: 0
+Passed: 22  Failed: 0
+ALL CHECKS PASSED
+$ cd backend && ./mvnw test
+exit code 0
+Tests run: 48, Failures: 0, Errors: 0
+$ cd frontend && npm ci && npm run lint && PW_CHANNEL=msedge npm run e2e   (Edge already installed)
+lint errors: 0
+  7 skipped
+  19 passed (30.0s)
+$ docker compose down -v   (removes this test copy's data only)
+ Network grubbs-final_default Removed 

@@ -305,7 +305,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | Behaviour under heavy load, many users | **Untested** | – |
 | Several managers, balances, holidays | **Not built** (out of scope, see section 9) | – |
 
-**Fresh-clone check (21 Dec):** the repository was cloned into a new, empty folder outside my working copy; following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services in 89 seconds. Then all API checks (58), the backend tests (48) and the browser tests (17) passed in that copy. See [docs/evidence/fresh-clone-check-2026-12-21.txt](docs/evidence/fresh-clone-check-2026-12-21.txt).
+**Fresh-clone check (22 Dec, final code):** the repository was cloned from GitHub into a new, empty folder outside my working copy. Following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services. In that copy, all 58 API checks, the 48 backend tests, lint and the 19 browser tests passed. See [docs/evidence/fresh-clone-check-2026-12-22.txt](docs/evidence/fresh-clone-check-2026-12-22.txt).
 
 ## 9. Limitations and next steps
 **Known limitations** (and what the app does instead)
