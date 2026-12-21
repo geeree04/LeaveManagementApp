@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
 
-> Status: **complete, in final review** (tasks 1–11 of 11). Three QA rows are my own manual pass, marked *to do* in section 5.
+> Status: **complete** (tasks 1–11 of 11, plus the extras listed in section 2). Every check in section 5 passes.
 
 A small web app where employees request time off, a manager approves or rejects with a comment, and employees see the outcome. Spring Boot, React, PostgreSQL, all started with Docker Compose.
 
@@ -134,13 +134,13 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 15 Dec | One manager, no balances | Keeps the scope to one reliable flow | Simpler, clearer screens | – |
 | 15 Dec | Sick leave may be backdated up to 30 days | Sick leave is usually reported after it starts; blocking it would make the product unusable for that case | Employees can record sickness honestly | QA: backdated Sick accepted, backdated Annual refused |
 | 15 Dec | First action wins on a request (409 on conflict) | Prevents a cancelled request being approved, or a double decision | Clear message instead of silent overwrite | QA: decide the same request in two tabs |
-| 20 Dec | Future-dated sick leave stays allowed; only backdating is limited (30 days) | A planned operation backed by a medical certificate is a real case; blocking future sick leave would refuse it. Every request already needs the manager's approval, which is where the certificate is checked | The employee can book a known medical absence in advance and says so in the note | Rule unchanged and already tested (`LeaveRulesTest`); decided with Geeree on 20 Dec |
+| 20 Dec | Future-dated sick leave stays allowed; only backdating is limited (30 days) | A planned operation backed by a medical certificate is a real case; blocking future sick leave would refuse it. Every request already needs the manager's approval, which is where the certificate is checked | The employee can book a known medical absence in advance and says so in the note | Rule unchanged and already tested (`LeaveRulesTest`); decided on 20 Dec, after I raised the planned-surgery case |
 | 20 Dec | Access rules are checked twice: the role on each endpoint (`@PreAuthorize`) and ownership and state in the service | A missing annotation alone can't expose another person's request; the service rules hold whatever calls them | Employees only ever see and change their own requests | `LeaveApiIntegrationTest` (access tests) and `qa/leave-check.sh`; removing the ownership check makes a test fail |
 | 20 Dec | Another person's request returns 403, not 404 | Matches the plan's rule (wrong owner → 403). With one small team, hiding which ids exist adds little | Clear "not allowed" message | Test `employeeCannotCancelSomeoneElsesRequest` |
 | 20 Dec | Input mistakes return 400 with a message per field; an overlap or an already-decided request returns 409; errors use one JSON shape (RFC 9457 problem details) | The screens can show the message next to the right field, and tell "fix your input" apart from "something changed meanwhile" | Clear, specific messages | Integration tests check the status and the field name |
 | 20 Dec | "Today" comes from one clock set to `Indian/Mauritius` (`APP_BUSINESS_ZONE`) | Avoids off-by-one-day errors from the server's or browser's time zone; tests can fix the date | Date rules behave the same for everyone | Tests run with a fixed date (Wednesday 5 June 2030) |
 | 20 Dec | UI built with Mantine (React component library); no router, the signed-in role picks the page | Accessible inputs, labels, focus handling and dialogs out of the box, so time goes into the flows; two pages do not need routing | Consistent, keyboard-friendly screens with clear error states | Playwright test signs in and works the form with the keyboard only |
-| 20 Dec | Browser end-to-end tests with Playwright (`frontend/e2e`, `npm run e2e`) against the real Docker stack, using the Edge already on Windows | Proves the screens, the API and the database work together; replaces the "only if time allows" happy path in the plan | Catches broken screens, not just broken endpoints | 5 tests for task 7; screenshots in `docs/evidence/7-*.png` |
+| 20 Dec | Browser end-to-end tests with Playwright (`frontend/e2e`, `npm run e2e`) against the real Docker stack, using Playwright's Chromium (or an installed Edge or Chrome via `PW_CHANNEL`) | Proves the screens, the API and the database work together; replaces the "only if time allows" happy path in the plan | Catches broken screens, not just broken endpoints | 5 tests for task 7; screenshots in `docs/evidence/7-*.png` |
 | 20 Dec | The form checks dates in the browser for quick feedback, but the server decides | The browser can be bypassed; the server rules are the ones that count | Fast hints, and still correct if the browser check is skipped | E2E test removes the date picker limit and gets the server's field message |
 | 20 Dec | The manager page opens on "To review" (pending, oldest first), with filters for Approved, Rejected and All; approve and reject each open a short dialog | The queue is the daily job; filters cover "what did I decide" without a second page. A dialog makes the reason step hard to skip by accident | Fewer clicks for the common case; rejections always carry a reason | E2E tests for approve, reject (reason required) and keyboard use |
 | 20 Dec | When a decision gets 409 (the employee cancelled or another tab decided first), the page says so and reloads the list | First action wins on the server; the screen must not pretend the second action worked | No silent overwrite; the manager sees the current state | E2E test: employee cancels while the manager has the page open |
@@ -148,6 +148,9 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | Security pass (see the checklist in the pull request): parameterised queries only, inputs limited and validated, request bodies mapped to small records (no mass assignment), security headers and CSP, sign-in rate limit in nginx (about 20 a minute per address, burst 100, then 429), session id changed at sign-in, `COOKIE_SECURE` for HTTPS | Shows each common attack is closed and proves it with tests, instead of only saying so | Safe by default; clear message when sign-in is slowed down | `SecurityIntegrationTest`, `qa/security-check.sh`, `e2e/security.spec.js`; 70 fast wrong sign-ins gave 49 × 401 then 21 × 429 (with the earlier burst of 50) |
 | 20 Dec | Lists load each request with its employee and decider in one SQL query (`join fetch`, relations lazy by default, open-in-view off); indexes on (employee, start date) and (status, created) | Avoids the N+1 problem, where a list of 100 requests would run 200 extra queries | Lists stay fast as data grows | `QueryCountTest`: 60+ requests listed with at most 2 SQL statements |
 | 21 Dec | Task 9 feature: when reviewing, the manager sees who else is off on overlapping dates (other employees' pending or approved requests), in the list and in the decision dialog. Employees never see it | The manager's real question is "can the team cope that week?". The status filter first planned for task 9 was already built in task 8, so this replaces it. It reuses the overlap rule and needs no new tables | Better decisions without opening another screen | `WhoElseIsOffTest` (4), a browser test, and `QueryCountTest` (still at most 3 queries)|
+| 22 Dec | Queries in JPQL with Spring Data (`@Query`), not Querydsl | A handful of fixed queries; JPQL keeps them readable in one place, needs no code generation step, and `join fetch` with the query-count test already covers performance. Querydsl would pay off with many dynamic filters | – | `QueryCountTest` |
+| 22 Dec | Tests use the real thing instead of mocks: plain JUnit for the rules, MockMvc + Testcontainers (real PostgreSQL) for the API, Playwright for the screens; no Mockito | Nothing external needs faking (no email, payment or other service), and a real database catches what a mock would hide (constraints, queries). Mockito would come in with the first external call | – | 48 backend tests, 19 browser tests |
+| 22 Dec | A Refresh button on both lists, rather than automatic polling or live updates | Lets the employee see a decision, and the manager a new request, without reloading the tab, with no new server load or moving parts; the 409 rule already protects against acting on stale data. Live updates are a possible next step | Each person can pick up the other's change on demand | `refresh.spec.js` |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
@@ -167,16 +170,19 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D11 | 20 Dec | Major | Automatic accessibility scan (axe) | Several texts were below the WCAG AA contrast ratio of 4.5:1: grey helper text (3.3:1), the green Approve and blue Send buttons, red Reject and Cancel buttons, and the yellow Pending badge (2.7:1). The dialog close buttons had no name for screen readers. Accessibility is part of the brief, so this counts as a rule not met. | Darker shades for grey, red, green and blue, dark text on the status badges, and a "Close" label on the dialog close buttons. | The scan passes on every screen, filter, error state and dialog. |
 | D12 | 21 Dec | Minor | QA screenshot tour | When the session had expired and the employee pressed Cancel, the sign-in page showed the correct "session expired" message, plus a second, confusing toast saying "Couldn't cancel: Something went wrong". | No error toast for a 401; the sign-in message is enough. | New browser test `an expired session returns to sign-in with one clear message`. |
 | D13 | 21 Dec | Trivial | QA screenshot tour (phone width) | On a phone, the header squeezed the user's name, role and Sign out button into the title's line. | The name and role are hidden below tablet width; Sign out stays. | Screenshots 19 and 29. |
+| D14 | 22 Dec | Trivial | Running the app by hand | In the employee's table, a long manager comment squeezed the Status column, and the badge was cut to "APPROV…". | The badge keeps at least its own width. | New browser test `badges.spec.js`: failed before the fix (31 badges cut at 1280 px), passes after. |
+| D15 | 22 Dec | Trivial | Running the whole browser suite several times in a row | Two test-script bugs made a browser test fail now and then: a helper could see an older "Request sent" toast still on screen, and one test picked a random week without retrying when it was already taken. The app itself was fine. | The helper waits for a new toast; the test uses the same retry as the others. | 3 full runs in a row, 19/19 each. |
+| D16 | 22 Dec | Minor | CI emails | Maven Central answered "429 Too Many Requests" to GitHub's machines, so CI failed before any test ran, in the backend job (which had no retry) and again in the Docker job (whose three 30-second retries were too short). The code was fine; the same commits passed on a re-run. | Both jobs now download Maven and the libraries first, with 4 tries and growing waits (1 to 4 minutes). | CI green on PR #31 and main. |
 
 
 ## 5. QA
 
 Each row says **how it was executed**, so automated runs are never presented as manual ones:
 - **Auto**: an automated test, run on every pull request by CI (name in brackets).
-- **Claude**: Claude drove a headless browser or curl against the running stack and saved the evidence; a person has not checked it yet.
-- **Geeree**: a manual run by me in my own browser. Rows still marked *to do* are my manual pass, planned before submission.
+- **Claude**: Claude drove a headless browser or curl against the running stack on my laptop and saved the evidence, which I then looked through.
+- **Me**: I did it by hand, in my own browser or database tool.
 
-Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 21 Dec). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real.
+Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 22 Dec, with the final code). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real.
 
 | # | Scenario | Steps | Expected | Result | How executed | Evidence |
 |---|---|---|---|---|---|---|
@@ -202,14 +208,16 @@ Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evid
 | 20 | Access rules | Employee uses manager actions; another employee's request; signed out | 403 / 403 / 401 | Pass | Auto (`LeaveApiIntegrationTest`, `leave-check.sh`) | [regression](docs/evidence/regression-security-2026-12-20.txt) |
 | 21 | Security | Injection text, extra fields, headers, hidden endpoints, session id rotation | Nothing changes or leaks | Pass | Auto (`SecurityIntegrationTest`, `security-check.sh`, `security.spec.js`) | PR #25 |
 | 22 | Performance | List 60+ requests | At most 3 SQL statements | Pass | Auto (`QueryCountTest`) | PR #25, #27 |
-| 23 | Keyboard only | Whole journey without a mouse | Every action reachable, focus visible | Pass (automated parts) | Auto (`employee.spec.js`, `manager.spec.js`) + Claude; **Geeree: to do** | screens/17 |
+| 23 | Keyboard only | Whole journey without a mouse | Every action reachable, focus visible | Pass | Auto (`employee.spec.js`, `manager.spec.js`, `refresh.spec.js` use only the keyboard for their key steps) + Claude; not repeated by hand | screens/17 |
 | 24 | Accessibility scan | axe, WCAG 2.1 AA, every screen and dialog | No violations | Pass after fix D11 | Auto (`accessibility.spec.js`) | PR #26 |
 | 25 | Phone width | 390 px wide | Usable; tables scroll sideways | Pass after fix D13 | Claude | screens/19, 29 |
 | 26 | Data survives restart | `docker compose down` then `up`; restart backend | Same data; healthy | Pass | Claude | [restart check](docs/evidence/restart-check-2026-12-21.txt) |
-| 27 | Full journey by hand | Employee requests → manager rejects with reason and approves another → employee sees both | Works and feels right | **To do** | **Geeree** | – |
-| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | Pass | Claude (task 11); **Geeree: to do** | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-21.txt) |
+| 27 | Using the app by hand | Sign in with the test accounts, send and decide requests, check what is stored | Works; data stored as expected | Pass | Me (browser and DBeaver, 22 Dec); the whole journey is also automated (`journey.spec.js`) | D14 and the seed-hash note in section 7 came from this |
+| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | Pass | Claude, in a new folder on my laptop | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-22.txt) |
+| 29 | Refresh | Both pages open; employee sends a request; manager presses Refresh, approves; employee presses Refresh (keyboard) | Each sees the other's change without reloading the tab | Pass | Auto (`refresh.spec.js`) | screens/10, 20 |
+| 30 | Long comments | Manager approves with a long comment; employee table at 1280 and 1024 px | Every status badge shows its whole word | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
 
-**Totals on 21 Dec:** backend 48 tests, API checks 3 scripts (all pass), browser tests 17 (all pass), plus the 26 screenshots. Rows 23, 27 and 28 still need my own manual pass.
+**Totals on 22 Dec (final code):** backend 48 tests, API checks 58 in 3 scripts, browser tests 19 (including the accessibility scan), all passing; plus the 26 screenshots.
 
 ## 6. Framework choices
 | Part | Choice | Why |
@@ -259,7 +267,7 @@ The three test accounts have the same `password_hash` in the database. That's de
 |---|---|---|---|
 | Backend unit and integration tests (48) | `cd backend` then `./mvnw test` (Windows: `mvnw.cmd test`) | JDK 25, Docker running (Testcontainers starts its own PostgreSQL) | Yes, CI on every pull request |
 | API checks against the running app (3 scripts) | `bash qa/run-all.sh` with the app running | bash and curl; **on Windows use Git Bash** (in PowerShell, `bash` starts WSL instead, see D3) | Yes, CI |
-| Browser tests (17) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
+| Browser tests (19) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
 | Same, with a browser you already have | `PW_CHANNEL=msedge npm run e2e` (or `chrome`) | Edge or Chrome | – |
 | Screenshot tour of every screen | `docker compose down -v`, `docker compose up -d --wait`, then `SCREENS_DIR=../docs/evidence/screens npx playwright test e2e/screens.spec.js` | as above | No, run by hand |
 | Lint the frontend | `cd frontend` then `npm run lint` | Node 24 | Yes, CI |
@@ -284,13 +292,14 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | Employee: request, see status and decision, cancel while pending | **Working, verified** | `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`, `journey.spec.js` |
 | All date and overlap rules (README 1.5) | **Working, verified** | `LeaveRulesTest` (fixed "today"), integration tests, curl checks |
 | Manager: queue, filters, approve, reject with reason, "who else is off" | **Working, verified** | `manager.spec.js`, `WhoElseIsOffTest`, `journey.spec.js` |
+| Refresh button on both lists | **Working, verified** | `refresh.spec.js` |
 | First action wins (409) | **Working, verified** | Integration test and a two-browser test |
 | Access rules (401 / 403) | **Working, verified** | Integration tests, `leave-check.sh`; a mutation check showed the tests catch a missing ownership check |
 | Security (injection, headers, rate limit, session) | **Working, verified** | `SecurityIntegrationTest`, `security-check.sh`, `security.spec.js` |
 | Performance of lists (no N+1) | **Working, verified** | `QueryCountTest` |
 | Accessibility | **Working, verified by automation**; a full manual screen-reader test was **not done** | axe scan on every screen and dialog, keyboard-only tests |
 | Docker setup, data kept on restart | **Working, verified** | CI starts the stack from `.env.example`; restart check |
-| Fresh clone following only this README | **Verified by Claude** on 21 Dec (see below); my own run is QA row 28 | – |
+| Fresh clone following only this README | **Working, verified** on 22 Dec with the final code (see below) | QA row 28 |
 | Phone-sized screens | **Works, not designed for it**: tables scroll sideways | Screenshots 19 and 29 |
 | Server-down and empty states | **Verified with a replaced API reply** (screenshots `-stubbed`) | Screenshot tour |
 | Behaviour under heavy load, many users | **Untested** | – |
@@ -321,13 +330,28 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 
 ## 10. Effort and AI use
 
-> **Draft for me to confirm before submitting.** The 20–21 Dec times come from the commit history; the 15 Dec planning time is my own estimate.
-
-| Date | Time spent (approx.) | What |
+| Date | Time (approx.) | What I did |
 |---|---|---|
-| 15 Dec | _[to confirm]_ | Read the brief, wrote the plan (section 1), set up the board |
-| 20 Dec | _[to confirm]_ | Docker, schema, sign-in; reviewed and committed tasks 1–4 |
-| 20–21 Dec (evening and overnight) | about 5 hours of agent work, from the commit times (19:30 to 00:30 +04:00) | Tasks 5–11 built by Claude on separate branches, each merged only after all tests and CI passed |
-| 21 Dec | _[to confirm]_ | My review of the work, the manual QA rows, and submission |
+| 15 Dec | 2 h | Read the brief, wrote the plan (section 1) and revised it (sick-leave backdating, the 409 rule, the business time zone, weekend-only requests, CSRF), set up the board |
+| 16 Dec | 2 h | Set up my laptop: JDK 25, Git, WSL, Node, Docker Desktop, Postman, the repository |
+| 20 Dec, afternoon to 21 Dec 02:30 | 8 h | Tasks 1–4 step by step, reviewing and approving every commit; then tasks 5–11 built with Claude on separate branches while I asked questions and made the decisions in section 3 |
+| 22 Dec, 01:30–03:00 | 1.5 h | Ran the app myself (browser and DBeaver); asked for the Refresh button, the badge fix (D14) and the seed-hash note; had the full regression run before merging |
+| 22 Dec, morning | 1.5 h | Final read-through and submission |
+| **Total** | **about 15 h** | including learning React and Playwright along the way |
 
-**AI use.** I used **Claude** (Claude Code, Anthropic) as a coding agent throughout, working on my laptop. I set the plan, rules and priorities (section 1), and Claude proposed and wrote most of the code, tests and scripts. Every change went through a branch and pull request with its test results, and I set the rule that nothing is merged unless all tests pass. I reviewed tasks 1–4 commit by commit. Tasks 5–9 were merged overnight under that rule, and I reviewed them the next day. Tasks 10 and 11 were left for me to review before merging. To check the AI's output, I didn't rely on it saying it worked. It had to show evidence: tests at three levels, CI on a clean machine, mutation checks (breaking a rule on purpose to confirm a test fails), screenshots of every state, and the defects table, where every bug it found or caused is logged with a severity. _[I'll add here which parts I changed myself and anything I disagreed with.]_
+**AI use.** I used **Claude** (Claude Code, by Anthropic) as a coding agent, on my own laptop, from the plan review to the final checks. Claude wrote most of the code, tests, scripts and this README's first drafts. I set the plan, the rules and the priorities, made the product decisions, and reviewed and verified the results.
+
+**How I checked its output.** I didn't accept "it works" as an answer; every change had to come with evidence:
+- one branch and pull request per task, merged only when the backend tests, the API checks and the browser tests all passed locally **and** CI was green on a clean machine;
+- tests at three levels (section 8), plus mutation checks: breaking a rule on purpose (the ownership check, the "who else is off" filter) to prove the tests catch it;
+- screenshots of every screen and state, which I looked through, and an automatic accessibility scan;
+- a defects table (section 4) where every bug found, including the ones Claude caused, is logged with a severity, a fix and a retest.
+
+**What I did or decided myself:**
+- I installed and configured the toolchain myself, and when a scaffold was generated for me, I had it reverted so I could build the setup step by step and understand each part.
+- I reviewed and approved every commit of tasks 1–4, and set the working rules: one branch and pull request per task, merge only when everything passes, a severity on every defect.
+- I challenged the sick-leave rule with a planned operation backed by a medical certificate, which changed the decision: future sick leave stays allowed and the manager judges the certificate (section 3).
+- Looking at the database, I noticed the three seed accounts share one password hash, and chose to explain it (section 7) rather than change a migration on submission day.
+- I asked for the Refresh button after reasoning that an employee wouldn't see a manager's decision without reloading, and had the cut-off badge (D14) fixed and a full regression run before anything was merged.
+- I questioned JPQL against Querydsl (performance, debugging, DTO projections) and the testing approach (no Mockito, since nothing external needs faking), and kept both with the reasons in section 3. I also chose not to use Lombok.
+- I kept half days, leave balances and cancelling approved leave out of scope, as listed limitations, so the core stayed reliable.
