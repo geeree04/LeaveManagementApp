@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALICE, iso, randomMonday, shot, signIn } from './helpers'
+import { ALICE, iso, requestLeave, shot, signIn } from './helpers'
 
 test('wrong password shows an error and stays on sign-in', async ({ page }) => {
   await signIn(page, ALICE, 'wrong-password')
@@ -14,15 +14,14 @@ test('employee requests leave, sees it pending, then cancels it', async ({ page 
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
   await shot(page, '7-02-employee-page')
 
-  const monday = randomMonday()
-  const note = `E2E trip ${Date.now()}` // unique, so earlier runs' rows don't match
-  await page.getByLabel('First day').fill(iso(monday))
-  await page.getByLabel('Last day').fill(iso(monday, 6)) // Mon to Sun
+  // The working-days hint, before sending (Mon to Sun counts 5).
+  await page.getByLabel('First day').fill('2040-01-02')
+  await page.getByLabel('Last day').fill('2040-01-08')
   await expect(page.getByText('5 working days (Monday to Friday)')).toBeVisible()
-  await page.getByLabel('Note (optional)').fill(note)
-  await page.getByRole('button', { name: 'Send request' }).click()
 
-  await expect(page.getByText('Request sent')).toBeVisible()
+  // Sent on a free random week; the helper tries another week if an earlier run used it (D15).
+  const note = `E2E trip ${Date.now()}` // unique, so earlier runs' rows don't match
+  const monday = await requestLeave(page, { note, lengthDays: 7 })
   const row = page.getByRole('row').filter({ hasText: note })
   await expect(row.getByText('Pending', { exact: true })).toBeVisible()
   await expect(row.getByText('Waiting for a decision')).toBeVisible()

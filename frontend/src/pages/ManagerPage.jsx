@@ -2,6 +2,7 @@ import { Alert, Button, Group, Loader, Modal, SegmentedControl, Stack, Table, Te
 import { notifications } from '@mantine/notifications'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { RefreshButton } from '../components/RefreshButton'
 import { StatusBadge } from '../components/StatusBadge'
 import { TYPE_LABELS, formatDateTime, formatRange } from '../format'
 
@@ -18,6 +19,7 @@ export function ManagerPage() {
   const [loadError, setLoadError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const reload = useCallback(() => setReloadKey((k) => k + 1), [])
+  const [refreshing, setRefreshing] = useState(false)
   const [deciding, setDeciding] = useState(null) // { request, action: 'approve' | 'reject' }
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export function ManagerPage() {
         setLoadError(null)
       })
       .catch((e) => active && setLoadError(e.message))
+      .finally(() => active && setRefreshing(false))
     return () => {
       active = false
     }
@@ -45,15 +48,25 @@ export function ManagerPage() {
             {pending ? 'Oldest first, so nobody waits longest.' : 'Every request with this status.'}
           </Text>
         </div>
-        <SegmentedControl
-          aria-label="Show requests"
-          data={VIEWS}
-          value={view}
-          onChange={(v) => {
-            setRequests(null)
-            setView(v)
-          }}
-        />
+        <Group gap="sm" align="center">
+          <RefreshButton
+            label="Refresh requests"
+            loading={refreshing}
+            onClick={() => {
+              setRefreshing(true)
+              reload()
+            }}
+          />
+          <SegmentedControl
+            aria-label="Show requests"
+            data={VIEWS}
+            value={view}
+            onChange={(v) => {
+              setRequests(null)
+              setView(v)
+            }}
+          />
+        </Group>
       </Group>
 
       {loadError && (
