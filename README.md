@@ -244,6 +244,8 @@ The first build takes a few minutes (it downloads Java, Node and the libraries).
 
 The seed also adds four sample requests (dates relative to the day you first start it), so both pages have something to show.
 
+The three test accounts have the same `password_hash` in the database. That's deliberate: they share one password, so the seed stores one pre-made BCrypt hash. BCrypt adds a random salt to every hash, so real users with the same password would still get different hashes.
+
 | To… | Run |
 |---|---|
 | Stop, keeping the data | `docker compose down` |
