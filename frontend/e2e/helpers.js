@@ -39,11 +39,13 @@ export async function requestLeave(page, { note, lengthDays = 1 }) {
     await page.getByLabel('First day').fill(iso(monday))
     await page.getByLabel('Last day').fill(iso(monday, lengthDays - 1))
     if (note !== undefined) await page.getByLabel('Note (optional)').fill(note)
-    await page.getByRole('button', { name: 'Send request' }).click()
-    const sent = page.getByText('Request sent')
+    // Count the "Request sent" toasts first: an earlier one may still be on screen (D15).
+    const sent = page.getByText('Request sent', { exact: true })
     const overlap = page.getByText('These dates overlap one of your pending or approved requests.')
-    await expect(sent.or(overlap).first()).toBeVisible()
-    if (await sent.isVisible()) return monday
+    const before = await sent.count()
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect.poll(async () => (await sent.count()) > before || (await overlap.isVisible())).toBe(true)
+    if ((await sent.count()) > before) return monday
   }
   throw new Error('Could not find a free week after 5 tries')
 }

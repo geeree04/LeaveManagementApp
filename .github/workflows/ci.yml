@@ -28,6 +28,18 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # Maven Central sometimes answers 429 (too many requests) to CI machines (D7, D16).
+      # Download Maven and the libraries first, retrying, so the tests themselves run only once.
+      - name: Download Maven and dependencies (retried)
+        working-directory: backend
+        run: |
+          for attempt in 1 2 3 4; do
+            ./mvnw -B -q dependency:go-offline && exit 0
+            echo "Attempt $attempt failed, retrying in $((attempt * 60)) seconds"
+            sleep $((attempt * 60))
+          done
+          exit 1
+
       - name: Backend tests (JUnit + Testcontainers with PostgreSQL 18)
         working-directory: backend
         run: ./mvnw -B verify
@@ -56,10 +68,10 @@ jobs:
         # Retries if an outside download (Maven Central, Docker Hub) has a hiccup (D7).
         run: |
           cp .env.example .env
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4; do
             docker compose up --build -d --wait && exit 0
-            echo "Attempt $attempt failed, retrying in 30 seconds"
-            sleep 30
+            echo "Attempt $attempt failed, retrying in $((attempt * 60)) seconds"
+            sleep $((attempt * 60))
           done
           exit 1
 
