@@ -1,19 +1,22 @@
 # Leave Management: take-home assessment
 
-[![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
+[![CI](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geeree04/LeaveManagementApp/actions/workflows/ci.yml)
 
-> Status: **complete** (tasks 1–11 of 11, plus the extras listed in section 2). Every check in section 5 passes.
+A small web app where employees request time off, a manager approves or rejects with a comment, and employees see the outcome. Spring Boot 4 (Java 25), React 19, PostgreSQL 18, all started with one Docker Compose command. All 11 planned tasks are done, and every check in [section 5](#5-qa) passes.
 
-A small web app where employees request time off, a manager approves or rejects with a comment, and employees see the outcome. Spring Boot, React, PostgreSQL, all started with Docker Compose.
-
-**Quick start** (needs Docker; details in [section 7](#7-setup-guide)):
+## Quick start
+Needs Docker with Compose v2 (Docker Desktop on Windows or macOS, or Docker Engine on Linux) and free ports 8080 and 5432. Nothing else: Java, Node and PostgreSQL run inside the containers.
 ```bash
 git clone https://github.com/geeree04/LeaveManagementApp.git
 cd LeaveManagementApp
-cp .env.example .env
+cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
 docker compose up --build -d --wait
 ```
-Then open http://localhost:8080 and sign in as `alice.employee@example.test` (employee) or `maria.manager@example.test` (manager), password `Password123!`. These are fake test accounts.
+The first build takes a few minutes. Then open **http://localhost:8080** and sign in with a fake test account, password `Password123!`:
+- `alice.employee@example.test` or `bob.employee@example.test` (employee)
+- `maria.manager@example.test` (manager)
+
+**Where to look:** what works and how it was checked is in [section 8](#8-what-works-and-how-it-was-verified), the QA table in [section 5](#5-qa), the decisions in [section 3](#3-decision-log), and my effort and AI use in [section 10](#10-effort-and-ai-use).
 
 **Contents:** [1. Initial plan](#1-initial-plan-written-15-dec-2026-committed-20-dec-2026-before-any-code) · [2. Plan changes](#2-plan-changes) · [3. Decision log](#3-decision-log) · [4. Defects](#4-defects-found-and-fixed) · [5. QA](#5-qa) · [6. Framework choices](#6-framework-choices) · [7. Setup guide](#7-setup-guide) · [8. What works and how it was verified](#8-what-works-and-how-it-was-verified) · [9. Limitations and next steps](#9-limitations-and-next-steps) · [10. Effort and AI use](#10-effort-and-ai-use)
 
@@ -234,7 +237,7 @@ Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evid
 ## 7. Setup guide
 
 ### Run the app
-**Needs:** Docker Desktop (or Docker Engine with Compose v2) and Git. Ports 8080 (app) and 5432 (database, on localhost only) must be free; change `APP_PORT` or `DB_PORT` in `.env` if not.
+**Needs:** Git and Docker with Compose v2 (`docker compose`, not the old `docker-compose`): Docker Desktop on Windows or macOS, or Docker Engine on Linux. It was checked on Windows 11 (Docker 29) and on Linux in CI. It wasn't tested on a Mac, but every image it uses is also published for Apple silicon. Ports 8080 (app) and 5432 (database, on localhost only) must be free; if not, change `APP_PORT` or `DB_PORT` in `.env`. If `.env` is missing, Compose stops with "Copy .env.example to .env first".
 
 ```bash
 git clone https://github.com/geeree04/LeaveManagementApp.git
