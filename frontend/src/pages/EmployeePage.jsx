@@ -4,6 +4,7 @@ import {
 import { notifications } from '@mantine/notifications'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { RefreshButton } from '../components/RefreshButton'
 import { StatusBadge } from '../components/StatusBadge'
 import { TYPE_LABELS, formatDateTime, formatRange, todayIso, workingDays } from '../format'
 
@@ -16,6 +17,7 @@ export function EmployeePage() {
   // Bumping reloadKey fetches the list again (after a create or cancel).
   const [reloadKey, setReloadKey] = useState(0)
   const load = useCallback(() => setReloadKey((k) => k + 1), [])
+  const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -26,6 +28,7 @@ export function EmployeePage() {
         setLoadError(null)
       })
       .catch((e) => active && setLoadError(e.message))
+      .finally(() => active && setRefreshing(false))
     return () => {
       active = false
     }
@@ -35,7 +38,17 @@ export function EmployeePage() {
     <Stack gap="xl" py="md">
       <NewRequestForm onCreated={load} />
       <section aria-labelledby="my-requests-title">
-        <Title order={2} size="h3" id="my-requests-title" mb="sm">My requests</Title>
+        <Group justify="space-between" align="center" mb="sm">
+          <Title order={2} size="h3" id="my-requests-title">My requests</Title>
+          <RefreshButton
+            label="Refresh my requests"
+            loading={refreshing}
+            onClick={() => {
+              setRefreshing(true)
+              load()
+            }}
+          />
+        </Group>
         {loadError && (
           <Alert color="red" variant="light" role="alert" mb="sm">
             {loadError} <Button variant="subtle" size="compact-sm" onClick={load}>Try again</Button>
