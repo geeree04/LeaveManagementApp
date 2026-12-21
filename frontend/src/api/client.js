@@ -22,7 +22,7 @@ function csrfToken() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
-export async function request(method, path, { json, form, skipAuthRedirect = false } = {}) {
+async function request(method, path, { json, form, skipAuthRedirect = false } = {}) {
   const headers = { Accept: 'application/json' }
   let body
   if (json !== undefined) {

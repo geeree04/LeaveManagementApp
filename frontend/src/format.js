@@ -9,7 +9,7 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Indian/Mauritius',
 })
 
-export const formatDate = (iso) => (iso ? dateFmt.format(new Date(`${iso}T00:00:00Z`)) : '')
+const formatDate = (iso) => (iso ? dateFmt.format(new Date(`${iso}T00:00:00Z`)) : '')
 export const formatDateTime = (iso) => (iso ? dateTimeFmt.format(new Date(iso)) : '')
 
 export function formatRange(start, end) {
