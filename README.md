@@ -74,7 +74,7 @@ Employees ask for time off through informal messages, then lose track of what th
 | Screen | Who | Contents | States to handle |
 |---|---|---|---|
 | Sign in | Everyone | Email, password, error message | Wrong credentials, server unreachable, session expired |
-| My requests | Employee | New request form; list of own requests (upcoming first, soonest at the top, then past, most recent first) with status badge, days, manager comment, decision date; Cancel button on Pending | Empty list, saving, validation errors from the API, success confirmation |
+| My requests | Employee | New request form; list of own requests (upcoming first, soonest at the top, then a "Past leave" heading and past leave, most recent first) with status badge, days, manager comment, decision date; Cancel button on Pending | Empty list, saving, validation errors from the API, success confirmation |
 | Requests to review | Manager | Pending queue (oldest first) with employee, dates, days, type, note; Approve / Reject (comment box); tab or filter for decided requests | Empty queue, already-decided (409), success confirmation |
 
 All actions are buttons or links reachable with Tab and usable with Enter/Space, with visible focus and labelled form fields.
@@ -155,7 +155,7 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 22 Dec | Queries in JPQL with Spring Data (`@Query`), not Querydsl | A handful of fixed queries; JPQL keeps them readable in one place, needs no code generation step, and `join fetch` with the query-count test already covers performance. Querydsl would pay off with many dynamic filters | – | `QueryCountTest` |
 | 22 Dec | Tests use the real thing instead of mocks: plain JUnit for the rules, MockMvc + Testcontainers (real PostgreSQL) for the API, Playwright for the screens; no Mockito | Nothing external needs faking (no email, payment or other service), and a real database catches what a mock would hide (constraints, queries). Mockito would come in with the first external call | – | 49 backend tests, 19 browser tests |
 | 22 Dec | A Refresh button on both lists, rather than automatic polling or live updates | Lets the employee see a decision, and the manager a new request, without reloading the tab, with no new server load or moving parts; the 409 rule already protects against acting on stale data. Live updates are a possible next step | Each person can pick up the other's change on demand | `refresh.spec.js` |
-| 22 Dec | The employee's list shows leave that hasn't ended yet first, soonest at the top, then past leave, most recent first. The manager's queue stays oldest submitted first | Sorting only by first day, latest first, put leave months away above next week's. "Today" is the business time zone, like the other date rules | The next leave is always at the top; old leave sinks | `MyRequestsOrderTest` (fails with the old order) |
+| 22 Dec | The employee's list shows leave that hasn't ended yet first, soonest at the top, then past leave, most recent first. The manager's queue stays oldest submitted first | Sorting only by first day, latest first, put leave months away above next week's. "Today" is the business time zone, like the other date rules | The next leave is always at the top; old leave sinks below a "Past leave" heading (shown only when there is past leave), so the jump from far-future to past dates is explained | `MyRequestsOrderTest` (fails with the old order); `employee.spec.js` checks the heading's place |
 
 ## 4. Defects found and fixed
 Severity: **Critical** (data loss, security hole, or the core journey can't be done), **Major** (a stated rule or feature doesn't work), **Minor** (wrong behaviour with a workaround or no real impact), **Trivial** (cosmetic or documentation).
@@ -225,7 +225,7 @@ Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evid
 | 30 | Long comments | Manager approves with a long comment; employee table at 1280 and 1024 px | Every status badge shows its whole word | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
 | 31 | Sick leave booked ahead | Future sick leave with no note, then only spaces; same from today; annual leave with no note | Future sick leave refused with "needs a note" on the note field; the others accepted | Pass after fix D18 | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) + Me (found it by hand) | – |
 
-**Totals on 22 Dec (final code):** backend 52 tests, API checks 59 in 3 scripts, browser tests 20 (including the accessibility scan), all passing; plus the 26 screenshots.
+**Totals on 22 Dec (final code):** backend 52 tests, API checks 59 in 3 scripts, browser tests 21 (including the accessibility scan), all passing; plus the 26 screenshots.
 
 ## 6. Framework choices
 | Part | Choice | Why |
@@ -275,7 +275,7 @@ The three test accounts have the same `password_hash` in the database. That's de
 |---|---|---|---|
 | Backend unit and integration tests (52) | `cd backend` then `./mvnw test` (Windows: `mvnw.cmd test`) | JDK 25, Docker running (Testcontainers starts its own PostgreSQL) | Yes, CI on every pull request |
 | API checks against the running app (3 scripts) | `bash qa/run-all.sh` with the app running | bash and curl; **on Windows use Git Bash** (in PowerShell, `bash` starts WSL instead, see D3) | Yes, CI |
-| Browser tests (20) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
+| Browser tests (21) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
 | Same, with a browser you already have | `PW_CHANNEL=msedge npm run e2e` (or `chrome`) | Edge or Chrome | – |
 | Screenshot tour of every screen | `docker compose down -v`, `docker compose up -d --wait`, then `SCREENS_DIR=../docs/evidence/screens npx playwright test e2e/screens.spec.js` | as above | No, run by hand |
 | Lint the frontend | `cd frontend` then `npm run lint` | Node 24 | Yes, CI |
@@ -313,7 +313,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | Behaviour under heavy load, many users | **Untested** | – |
 | Several managers, balances, holidays | **Not built** (out of scope, see section 9) | – |
 
-**Fresh-clone check (22 Dec, final code):** the repository was cloned from GitHub into a new, empty folder outside my working copy. Following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services. In that copy, all 59 API checks, the 52 backend tests, lint and the 20 browser tests passed. See [docs/evidence/fresh-clone-check-2026-12-22.txt](docs/evidence/fresh-clone-check-2026-12-22.txt).
+**Fresh-clone check (22 Dec, final code):** the repository was cloned from GitHub into a new, empty folder outside my working copy. Following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services. In that copy, all 59 API checks, the 52 backend tests, lint and the 21 browser tests passed. See [docs/evidence/fresh-clone-check-2026-12-22.txt](docs/evidence/fresh-clone-check-2026-12-22.txt).
 
 ## 9. Limitations and next steps
 **Known limitations** (and what the app does instead)
