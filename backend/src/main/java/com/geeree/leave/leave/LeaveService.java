@@ -32,7 +32,7 @@ public class LeaveService {
 
     @Transactional(readOnly = true)
     public List<LeaveRequestResponse> mine(String email) {
-        return requests.findMine(user(email).getId()).stream().map(LeaveRequestResponse::from).toList();
+        return requests.findMine(user(email).getId(), LocalDate.now(clock)).stream().map(LeaveRequestResponse::from).toList();
     }
 
     public LeaveRequestResponse create(String email, CreateLeaveRequest in) {

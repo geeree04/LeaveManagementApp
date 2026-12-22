@@ -2,7 +2,7 @@ import {
   Alert, Button, Card, Group, Loader, Modal, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { RefreshButton } from '../components/RefreshButton'
 import { StatusBadge } from '../components/StatusBadge'
@@ -175,6 +175,11 @@ function MyRequestsTable({ requests, onChanged }) {
     return <Text c="dimmed">You haven't requested any time off yet. Use the form above to send your first request.</Text>
   }
 
+  // The server lists leave that hasn't ended first, then past leave; mark where past leave starts.
+  // "Today" is the business time zone, the same as the server's sort.
+  const today = todayIso()
+  const firstPast = requests.findIndex((r) => r.endDate < today)
+
   async function confirmCancel() {
     setCancelling(true)
     try {
@@ -205,34 +210,43 @@ function MyRequestsTable({ requests, onChanged }) {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {requests.map((r) => (
-              <Table.Tr key={r.id}>
-                <Table.Td>
-                  <Text size="sm" fw={500}>{formatRange(r.startDate, r.endDate)}</Text>
-                  {r.note && <Text size="xs" c="dimmed">{r.note}</Text>}
-                </Table.Td>
-                <Table.Td>{TYPE_LABELS[r.leaveType]}</Table.Td>
-                <Table.Td>{r.workingDays}</Table.Td>
-                <Table.Td><StatusBadge status={r.status} /></Table.Td>
-                <Table.Td>
-                  {r.decidedAt ? (
-                    <>
-                      {r.decisionComment && <Text size="sm">“{r.decisionComment}”</Text>}
-                      <Text size="xs" c="dimmed">{r.decidedBy?.fullName} · {formatDateTime(r.decidedAt)}</Text>
-                    </>
-                  ) : (
-                    <Text size="xs" c="dimmed">{r.status === 'CANCELLED' ? 'You cancelled this request' : 'Waiting for a decision'}</Text>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  {r.status === 'PENDING' && (
-                    <Button variant="subtle" color="red" c="red.9" size="xs" onClick={() => setToCancel(r)}
-                      aria-label={`Cancel request for ${formatRange(r.startDate, r.endDate)}`}>
-                      Cancel
-                    </Button>
-                  )}
-                </Table.Td>
-              </Table.Tr>
+            {requests.map((r, i) => (
+              <Fragment key={r.id}>
+                {i === firstPast && (
+                  <Table.Tr>
+                    <Table.Th scope="colgroup" colSpan={6}>
+                      <Text size="xs" fw={700} tt="uppercase" c="dimmed">Past leave</Text>
+                    </Table.Th>
+                  </Table.Tr>
+                )}
+                <Table.Tr>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>{formatRange(r.startDate, r.endDate)}</Text>
+                    {r.note && <Text size="xs" c="dimmed">{r.note}</Text>}
+                  </Table.Td>
+                  <Table.Td>{TYPE_LABELS[r.leaveType]}</Table.Td>
+                  <Table.Td>{r.workingDays}</Table.Td>
+                  <Table.Td><StatusBadge status={r.status} /></Table.Td>
+                  <Table.Td>
+                    {r.decidedAt ? (
+                      <>
+                        {r.decisionComment && <Text size="sm">“{r.decisionComment}”</Text>}
+                        <Text size="xs" c="dimmed">{r.decidedBy?.fullName} · {formatDateTime(r.decidedAt)}</Text>
+                      </>
+                    ) : (
+                      <Text size="xs" c="dimmed">{r.status === 'CANCELLED' ? 'You cancelled this request' : 'Waiting for a decision'}</Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {r.status === 'PENDING' && (
+                      <Button variant="subtle" color="red" c="red.9" size="xs" onClick={() => setToCancel(r)}
+                        aria-label={`Cancel request for ${formatRange(r.startDate, r.endDate)}`}>
+                        Cancel
+                      </Button>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              </Fragment>
             ))}
           </Table.Tbody>
         </Table>

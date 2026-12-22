@@ -9,13 +9,18 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long> {
 
-    /** One employee's requests, latest dates first. Fetches people in the same query. */
+    /**
+     * One employee's requests: leave that hasn't ended yet first, soonest first day at the top,
+     * then past leave, most recent first. Fetches people in the same query.
+     */
     @Query("""
             select r from LeaveRequest r
             join fetch r.employee left join fetch r.decidedBy
             where r.employee.id = :employeeId
-            order by r.startDate desc, r.id desc""")
-    List<LeaveRequest> findMine(Long employeeId);
+            order by case when r.endDate >= :today then 0 else 1 end,
+                     case when r.endDate >= :today then r.startDate end asc,
+                     r.startDate desc, r.id desc""")
+    List<LeaveRequest> findMine(Long employeeId, LocalDate today);
 
     /** Manager view: by status, oldest submitted first (a fair queue). */
     @Query("""
