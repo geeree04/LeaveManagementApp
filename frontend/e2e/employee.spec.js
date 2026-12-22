@@ -90,6 +90,29 @@ test('an expired session returns to sign-in with one clear message (D12)', async
   await expect(page.getByText("Couldn't cancel")).toHaveCount(0)
 })
 
+test('sick leave booked ahead asks for a note, such as the medical certificate', async ({ page }) => {
+  await signIn(page, ALICE)
+  const note = page.getByRole('textbox', { name: /^Note/ })
+  await expect(page.getByText('Note (optional)')).toBeVisible()
+
+  await page.getByRole('combobox', { name: 'Type' }).click()
+  await page.getByRole('option', { name: 'Sick leave' }).click()
+  await page.getByLabel('First day').fill('2041-03-04')
+  await page.getByLabel('Last day').fill('2041-03-05')
+  await expect(note).toHaveAttribute('required', '')
+  await expect(page.getByText(/Required for sick leave booked ahead/)).toBeVisible()
+
+  await note.fill('   ') // spaces only don't count
+  await page.getByRole('button', { name: 'Send request' }).click()
+  await expect(page.getByText("Sick leave booked ahead needs a note, for example the medical certificate or doctor's note.")).toBeVisible()
+  await shot(page, 'sick-note-required')
+
+  // Back to annual leave: the note is optional again.
+  await page.getByRole('combobox', { name: 'Type' }).click()
+  await page.getByRole('option', { name: 'Annual leave' }).click()
+  await expect(page.getByText('Note (optional)')).toBeVisible()
+})
+
 test('a "Past leave" heading separates past leave from leave still to come', async ({ page }) => {
   await signIn(page, ALICE)
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()

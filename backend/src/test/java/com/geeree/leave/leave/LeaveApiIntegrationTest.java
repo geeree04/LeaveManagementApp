@@ -136,6 +136,22 @@ class LeaveApiIntegrationTest {
     }
 
     @Test
+    void futureSickLeaveNeedsANoteButTodaysDoesNot() throws Exception {
+        mvc.perform(json(post("/api/leave-requests").with(ALICE), body("SICK", "2030-06-10", "2030-06-11")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.note").exists());
+        mvc.perform(json(post("/api/leave-requests").with(ALICE),
+                        "{\"leaveType\":\"SICK\",\"startDate\":\"2030-06-10\",\"endDate\":\"2030-06-11\",\"note\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.note").exists());
+        mvc.perform(json(post("/api/leave-requests").with(ALICE),
+                        "{\"leaveType\":\"SICK\",\"startDate\":\"2030-06-10\",\"endDate\":\"2030-06-11\",\"note\":\"Medical certificate attached to HR\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(json(post("/api/leave-requests").with(ALICE), body("SICK", "2030-06-05", "2030-06-05")))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void weekendOnlyRequestIsRefused() throws Exception {
         mvc.perform(json(post("/api/leave-requests").with(ALICE), annual("2030-06-08", "2030-06-09")))
                 .andExpect(status().isBadRequest())

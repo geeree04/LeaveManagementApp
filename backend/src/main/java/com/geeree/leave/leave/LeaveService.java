@@ -39,7 +39,12 @@ public class LeaveService {
         AppUser employee = user(email);
         requireRole(employee, Role.EMPLOYEE, "Only employees can request leave.");
 
-        Map<String, String> errors = LeaveRules.checkDates(in.leaveType(), in.startDate(), in.endDate(), LocalDate.now(clock));
+        LocalDate today = LocalDate.now(clock);
+        Map<String, String> errors = LeaveRules.checkDates(in.leaveType(), in.startDate(), in.endDate(), today);
+        String noteError = LeaveRules.checkNote(in.leaveType(), in.startDate(), in.note(), today);
+        if (noteError != null) {
+            errors.put("note", noteError);
+        }
         if (!errors.isEmpty()) {
             throw ApiException.invalid(errors);
         }

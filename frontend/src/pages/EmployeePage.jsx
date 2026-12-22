@@ -76,6 +76,8 @@ function NewRequestForm({ onCreated }) {
   const minStart = form.leaveType === 'SICK'
     ? new Date(Date.parse(`${todayIso()}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10)
     : todayIso()
+  // Sick leave booked ahead needs a note, such as the medical certificate (same rule as the server).
+  const noteRequired = form.leaveType === 'SICK' && !!form.startDate && form.startDate > todayIso()
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -83,6 +85,9 @@ function NewRequestForm({ onCreated }) {
     const local = {}
     if (!form.startDate) local.startDate = 'Choose a start date.'
     if (!form.endDate) local.endDate = 'Choose an end date.'
+    if (noteRequired && !form.note.trim()) {
+      local.note = "Sick leave booked ahead needs a note, for example the medical certificate or doctor's note."
+    }
     if (Object.keys(local).length) {
       setErrors(local)
       return
@@ -142,8 +147,11 @@ function NewRequestForm({ onCreated }) {
             />
           </SimpleGrid>
           <Textarea
-            label="Note (optional)"
-            description={`${form.note.length}/500`}
+            label={noteRequired ? 'Note' : 'Note (optional)'}
+            description={noteRequired
+              ? `Required for sick leave booked ahead: mention the medical certificate or doctor's note. ${form.note.length}/500`
+              : `${form.note.length}/500`}
+            required={noteRequired}
             maxLength={500}
             autosize
             minRows={2}
