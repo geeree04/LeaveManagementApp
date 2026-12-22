@@ -336,9 +336,9 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 
 | Date | Time (approx.) | What I did |
 |---|---|---|
-| 15 Dec | 2 h | Read the brief, wrote the plan (section 1) and revised it (sick-leave backdating, the 409 rule, the business time zone, weekend-only requests, CSRF), set up the board |
+| 15 Dec | 2 h | Read the brief, wrote the plan (section 1) and revised it (sick-leave backdating, the 409 rule, the business time zone, weekend-only requests, CSRF) |
 | 16 Dec | 2 h | Set up my laptop: JDK 25, Git, WSL, Node, Docker Desktop, Postman, the repository |
-| 20 Dec, afternoon to 21 Dec 02:30 | 8 h | Tasks 1–4 step by step, reviewing and approving every commit; then tasks 5–11 built with Claude on separate branches while I asked questions and made the decisions in section 3 |
+| 20 Dec, afternoon to 21 Dec 02:30 | 8 h | Set up the task board; tasks 1–4 step by step, reviewing and approving every commit; then tasks 5–11 built with Claude on separate branches while I asked questions and made the decisions in section 3 |
 | 22 Dec, 01:30–03:00 | 1.5 h | Ran the app myself (browser and DBeaver); asked for the Refresh button, the badge fix (D14) and the seed-hash note; had the full regression run before merging |
 | 22 Dec, morning | 1.5 h | Final read-through and submission |
 | **Total** | **about 15 h** | including learning React and Playwright along the way |
@@ -346,14 +346,14 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 **AI use.** I used **Claude** (Claude Code, by Anthropic) as a coding agent, on my own laptop, from the plan review to the final checks. Claude wrote most of the code, tests, scripts and this README's first drafts. I set the plan, the rules and the priorities, made the product decisions, and reviewed and verified the results.
 
 **How I checked its output.** I didn't accept "it works" as an answer; every change had to come with evidence:
-- one branch and pull request per task, merged only when the backend tests, the API checks and the browser tests all passed locally **and** CI was green on a clean machine;
+- from task 5 on, one branch and pull request per task, merged only when the backend tests, the API checks and the browser tests all passed locally **and** CI was green on a clean machine;
 - tests at three levels (section 8), plus mutation checks: breaking a rule on purpose (the ownership check, the "who else is off" filter) to prove the tests catch it;
 - screenshots of every screen and state, which I looked through, and an automatic accessibility scan;
 - a defects table (section 4) where every bug found, including the ones Claude caused, is logged with a severity, a fix and a retest.
 
 **What I did or decided myself:**
 - I installed and configured the toolchain myself, and when a scaffold was generated for me, I had it reverted so I could build the setup step by step and understand each part.
-- I reviewed and approved every commit of tasks 1–4, and set the working rules: one branch and pull request per task, merge only when everything passes, a severity on every defect.
+- I reviewed and approved every commit of tasks 1–4, and set the working rules: from task 5 on, one branch and pull request per task, merge only when everything passes, a severity on every defect.
 - I challenged the sick-leave rule with a planned operation backed by a medical certificate, which changed the decision: future sick leave stays allowed and the manager judges the certificate (section 3).
 - Looking at the database, I noticed the three seed accounts share one password hash, and chose to explain it (section 7) rather than change a migration on submission day.
 - I asked for the Refresh button after reasoning that an employee wouldn't see a manager's decision without reloading, and had the cut-off badge (D14) fixed and a full regression run before anything was merged.
