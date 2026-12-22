@@ -184,6 +184,7 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D16 | 22 Dec | Minor | CI emails | Maven Central answered "429 Too Many Requests" to GitHub's machines, so CI failed before any test ran, in the backend job (which had no retry) and again in the Docker job (whose three 30-second retries were too short). The code was fine; the same commits passed on a re-run. | Both jobs now download Maven and the libraries first, with 4 tries and growing waits (1 to 4 minutes). | CI green on PR #31 and main. |
 | D17 | 22 Dec | Minor | Final review of the whole repository | The settings table lists `COOKIE_SECURE`, but `compose.yaml` never passed it to the backend, so setting it in `.env` did nothing. | Compose passes it on; `.env.example` documents it (default `false`). | With `true`, the session cookie carries `Secure`; all suites pass. |
 | D18 | 22 Dec | Minor | Using the app by hand | Sick leave booked ahead could be sent without a note, so nothing told the manager what backs it, although the plan says the employee mentions the certificate there. Existing requests were not affected. | The server refuses future sick leave with no note (or only spaces) with a message on the note field; the form marks the note as required for it and says what to write. Sick leave from today or earlier, and other types, keep the note optional. | `LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`; all suites pass. |
+| D19 | 22 Dec | Trivial | My final run through the app by hand | The manager's queue said "Oldest first, so nobody waits longest.", which reads oddly. | It now says "Oldest requests first." | Screenshot tour retaken; all suites pass. |
 
 
 ## 5. QA
@@ -231,6 +232,7 @@ Unless a row says otherwise, the **precondition** is the stack running on a fres
 | 30 | Long comments | A request approved with a long comment | Employee table at 1280 and 1024 px | Every status badge shows its whole word | No badge text cut off at either width (before the fix, 31 were cut) | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
 | 31 | Sick leave booked ahead | Signed in as Alice | Sick leave in the future with no note, then a note of only spaces; sick leave from today with no note; annual leave with no note | Future sick leave refused with "needs a note" on the note field; the others accepted | Future sick leave: 400 with the message on `note`, also shown under the field; the other three accepted | Pass after fix D18 | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) + Me (found it by hand) | [sick-note](docs/evidence/sick-note-required-2026-12-22.png) |
 | 32 | List order | Alice has past and upcoming leave | Open "My requests" | Upcoming leave first, soonest at the top; then a "Past leave" heading and past leave, most recent first | That order; the heading sits right after the requests that haven't ended | Pass | Auto (`MyRequestsOrderTest`, `employee.spec.js`) | [past-leave](docs/evidence/past-leave-heading-2026-12-22.png) |
+| 33 | Whole flow across both roles, by hand | My local stack, rebuilt from the final code; signed in as Alice, then Maria, then Alice again (signing out in between) | As Alice: annual leave 1–2, 8–9 and 15–16 Feb 2027, cancel 15–16 Feb; sick leave 22 Feb 2027 with no note, then with "Planned surgery". As Maria: approve 1–2 Feb; reject 8–9 Feb with no reason, then with "Team release that week, please pick other dates". As Alice: check the list | Requests Pending with 2 days; cancel works; future sick leave needs a note; reject needs a reason; Alice sees both decisions | Three requests Pending, 2 days each; 15–16 Feb Cancelled with "Request cancelled"; sick leave with no note refused with "Sick leave booked ahead needs a note, for example the medical certificate or doctor's note.", accepted with the note; reject with no reason refused with "Please say why the request is rejected.", then Rejected; Alice sees 1–2 Feb Approved (Maria, 11:51) and 8–9 Feb Rejected with the reason (Maria, 11:52) | Pass | Me (my browser, 22 Dec, about 11:47 to 11:53) | [sick note](docs/evidence/manual-1-sick-note-refused-2026-12-22.png), [reject](docs/evidence/manual-2-reject-needs-reason-2026-12-22.png), [decisions](docs/evidence/manual-3-employee-sees-decisions-2026-12-22.png) |
 
 **Totals on 22 Dec (final code):** backend 52 tests, API checks 59 in 3 scripts, browser tests 21 (including the accessibility scan), all passing; plus the 26 screenshots.
 
@@ -304,9 +306,9 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | Part | Status | Verified by |
 |---|---|---|
 | Sign in / out, session expiry message | **Working, verified** | `AuthIntegrationTest`, `auth-check.sh`, browser tests, screenshots |
-| Employee: request, see status and decision, cancel while pending | **Working, verified** | `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`, `journey.spec.js` |
+| Employee: request, see status and decision, cancel while pending | **Working, verified** | `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`, `journey.spec.js`; by hand across both roles (QA row 33) |
 | All date and overlap rules (README 1.5, with the 22 Dec change in section 2) | **Working, verified** | `LeaveRulesTest` (fixed "today"), integration tests, curl checks |
-| Manager: queue, filters, approve, reject with reason, "who else is off" | **Working, verified** | `manager.spec.js`, `WhoElseIsOffTest`, `journey.spec.js` |
+| Manager: queue, filters, approve, reject with reason, "who else is off" | **Working, verified** | `manager.spec.js`, `WhoElseIsOffTest`, `journey.spec.js`; approve and reject by hand (QA row 33) |
 | Refresh button on both lists | **Working, verified** | `refresh.spec.js` |
 | First action wins (409) | **Working, verified** | Integration test and a two-browser test |
 | Access rules (401 / 403) | **Working, verified** | Integration tests, `leave-check.sh`; a mutation check showed the tests catch a missing ownership check |
@@ -351,7 +353,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | 16 Dec | 2 h | Set up my laptop: JDK 25, Git, WSL, Node, Docker Desktop, Postman, the repository |
 | 20 Dec, afternoon to 21 Dec 02:30 | 8 h | Set up the task board; tasks 1–4 step by step, reviewing and approving every commit; then tasks 5–11 built with Claude on separate branches while I asked questions and made the decisions in section 3 |
 | 22 Dec, 01:30–03:00 | 1.5 h | Ran the app myself (browser and DBeaver); asked for the Refresh button, the badge fix (D14) and the seed-hash note; had the full regression run before merging |
-| 22 Dec, morning | 1.5 h | Final read-through and submission |
+| 22 Dec, morning | 1.5 h | Final read-through, a run through the whole flow by hand as Alice and Maria (QA row 33), and submission |
 | **Total** | **about 15 h** | including learning React and Playwright along the way |
 
 **AI use.** I used **Claude** (Claude Code, by Anthropic) as a coding agent, on my own laptop, from the plan review to the final checks. Claude wrote most of the code, tests, scripts and this README's first drafts. I set the plan, the rules and the priorities, made the product decisions, and reviewed and verified the results.
