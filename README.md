@@ -56,11 +56,12 @@ Employees ask for time off through informal messages, then lose track of what th
 - Submission: the brief says to submit "through the channel provided", and the email names none, so I'll reply to the assessment email with the public repo link. Neither gives a time on 22 Dec, so I'm treating the deadline as 21 Dec end of day (Mauritius time), with 22 Dec as a buffer.
 - The email invites questions, but the brief says not to contact HR or the hiring team for clarification (§3). I'm following the brief and recording assumptions here instead.
 - All seeded users and passwords are fake and labelled as test accounts (e.g. `alice.employee@example.test`).
-- Sick leave may also be booked **ahead**, for example a planned operation the doctor has already certified. The app has no file uploads, so the employee mentions the medical certificate in the note, and the manager's approval is the check. _(Added 20 Dec, after the plan was written.)_
+- Sick leave may also be booked **ahead**, for example a planned operation the doctor has already certified. The app has no file uploads, so the employee mentions the medical certificate in the note, and the manager's approval is the check. _(Added 20 Dec, after the plan was written.)_ Since 22 Dec the note is **required** for sick leave that starts after today, and a note of only spaces doesn't count (D18).
 
 ### 1.5 Proposed rules
 - An end date can't be before its start date.
 - A request can't start in the past, except Sick leave, which may start up to 30 days back.
+- Sick leave that starts after today needs a note (for example the medical certificate or doctor's note); for all other requests the note is optional.
 - A request must contain at least one working day (Mon–Fri).
 - The note is optional and at most 500 characters; the rejection comment is required and at most 500 characters.
 - A request can't overlap the employee's own Pending or Approved requests.
@@ -137,7 +138,7 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 15 Dec | One manager, no balances | Keeps the scope to one reliable flow | Simpler, clearer screens | – |
 | 15 Dec | Sick leave may be backdated up to 30 days | Sick leave is usually reported after it starts; blocking it would make the product unusable for that case | Employees can record sickness honestly | QA: backdated Sick accepted, backdated Annual refused |
 | 15 Dec | First action wins on a request (409 on conflict) | Prevents a cancelled request being approved, or a double decision | Clear message instead of silent overwrite | QA: decide the same request in two tabs |
-| 20 Dec | Future-dated sick leave stays allowed; only backdating is limited (30 days) | A planned operation backed by a medical certificate is a real case; blocking future sick leave would refuse it. Every request already needs the manager's approval, which is where the certificate is checked | The employee can book a known medical absence in advance and says so in the note | Rule unchanged and already tested (`LeaveRulesTest`); decided on 20 Dec, after I raised the planned-surgery case |
+| 20 Dec | Future-dated sick leave stays allowed; only backdating is limited (30 days) | A planned operation backed by a medical certificate is a real case; blocking future sick leave would refuse it. Every request already needs the manager's approval, which is where the certificate is checked | The employee can book a known medical absence in advance and says so in the note | Rule unchanged and already tested (`LeaveRulesTest`); decided on 20 Dec, after I raised the planned-surgery case. On 22 Dec the note became required for it (D18) |
 | 20 Dec | Access rules are checked twice: the role on each endpoint (`@PreAuthorize`) and ownership and state in the service | A missing annotation alone can't expose another person's request; the service rules hold whatever calls them | Employees only ever see and change their own requests | `LeaveApiIntegrationTest` (access tests) and `qa/leave-check.sh`; removing the ownership check makes a test fail |
 | 20 Dec | Another person's request returns 403, not 404 | Matches the plan's rule (wrong owner → 403). With one small team, hiding which ids exist adds little | Clear "not allowed" message | Test `employeeCannotCancelSomeoneElsesRequest` |
 | 20 Dec | Input mistakes return 400 with a message per field; an overlap or an already-decided request returns 409; errors use one JSON shape (RFC 9457 problem details) | The screens can show the message next to the right field, and tell "fix your input" apart from "something changed meanwhile" | Clear, specific messages | Integration tests check the status and the field name |
@@ -178,6 +179,7 @@ Severity: **Critical** (data loss, security hole, or the core journey can't be d
 | D15 | 22 Dec | Trivial | Running the whole browser suite several times in a row | Two test-script bugs made a browser test fail now and then: a helper could see an older "Request sent" toast still on screen, and one test picked a random week without retrying when it was already taken. The app itself was fine. | The helper waits for a new toast; the test uses the same retry as the others. | 3 full runs in a row, 19/19 each. |
 | D16 | 22 Dec | Minor | CI emails | Maven Central answered "429 Too Many Requests" to GitHub's machines, so CI failed before any test ran, in the backend job (which had no retry) and again in the Docker job (whose three 30-second retries were too short). The code was fine; the same commits passed on a re-run. | Both jobs now download Maven and the libraries first, with 4 tries and growing waits (1 to 4 minutes). | CI green on PR #31 and main. |
 | D17 | 22 Dec | Minor | Final review of the whole repository | The settings table lists `COOKIE_SECURE`, but `compose.yaml` never passed it to the backend, so setting it in `.env` did nothing. | Compose passes it on; `.env.example` documents it (default `false`). | With `true`, the session cookie carries `Secure`; all suites pass. |
+| D18 | 22 Dec | Minor | Using the app by hand | Sick leave booked ahead could be sent without a note, so nothing told the manager what backs it, although the plan says the employee mentions the certificate there. Existing requests were not affected. | The server refuses future sick leave with no note (or only spaces) with a message on the note field; the form marks the note as required for it and says what to write. Sick leave from today or earlier, and other types, keep the note optional. | `LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`; all suites pass. |
 
 
 ## 5. QA
@@ -221,8 +223,9 @@ Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evid
 | 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | Pass | Claude, in a new folder on my laptop | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-22.txt) |
 | 29 | Refresh | Both pages open; employee sends a request; manager presses Refresh, approves; employee presses Refresh (keyboard) | Each sees the other's change without reloading the tab | Pass | Auto (`refresh.spec.js`) | screens/10, 20 |
 | 30 | Long comments | Manager approves with a long comment; employee table at 1280 and 1024 px | Every status badge shows its whole word | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
+| 31 | Sick leave booked ahead | Future sick leave with no note, then only spaces; same from today; annual leave with no note | Future sick leave refused with "needs a note" on the note field; the others accepted | Pass after fix D18 | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) + Me (found it by hand) | – |
 
-**Totals on 22 Dec (final code):** backend 49 tests, API checks 58 in 3 scripts, browser tests 19 (including the accessibility scan), all passing; plus the 26 screenshots.
+**Totals on 22 Dec (final code):** backend 52 tests, API checks 59 in 3 scripts, browser tests 20 (including the accessibility scan), all passing; plus the 26 screenshots.
 
 ## 6. Framework choices
 | Part | Choice | Why |
@@ -270,9 +273,9 @@ The three test accounts have the same `password_hash` in the database. That's de
 ### Run the tests
 | What | How | Needs | Runs automatically? |
 |---|---|---|---|
-| Backend unit and integration tests (49) | `cd backend` then `./mvnw test` (Windows: `mvnw.cmd test`) | JDK 25, Docker running (Testcontainers starts its own PostgreSQL) | Yes, CI on every pull request |
+| Backend unit and integration tests (52) | `cd backend` then `./mvnw test` (Windows: `mvnw.cmd test`) | JDK 25, Docker running (Testcontainers starts its own PostgreSQL) | Yes, CI on every pull request |
 | API checks against the running app (3 scripts) | `bash qa/run-all.sh` with the app running | bash and curl; **on Windows use Git Bash** (in PowerShell, `bash` starts WSL instead, see D3) | Yes, CI |
-| Browser tests (19) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
+| Browser tests (20) | `cd frontend`, `npm ci`, `npx playwright install chromium` once, then `npm run e2e` with the app running | Node 24 | Yes, CI |
 | Same, with a browser you already have | `PW_CHANNEL=msedge npm run e2e` (or `chrome`) | Edge or Chrome | – |
 | Screenshot tour of every screen | `docker compose down -v`, `docker compose up -d --wait`, then `SCREENS_DIR=../docs/evidence/screens npx playwright test e2e/screens.spec.js` | as above | No, run by hand |
 | Lint the frontend | `cd frontend` then `npm run lint` | Node 24 | Yes, CI |
@@ -310,7 +313,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 | Behaviour under heavy load, many users | **Untested** | – |
 | Several managers, balances, holidays | **Not built** (out of scope, see section 9) | – |
 
-**Fresh-clone check (22 Dec, final code):** the repository was cloned from GitHub into a new, empty folder outside my working copy. Following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services. In that copy, all 58 API checks, the 49 backend tests, lint and the 19 browser tests passed. See [docs/evidence/fresh-clone-check-2026-12-22.txt](docs/evidence/fresh-clone-check-2026-12-22.txt).
+**Fresh-clone check (22 Dec, final code):** the repository was cloned from GitHub into a new, empty folder outside my working copy. Following only this README, `cp .env.example .env` and `docker compose up --build -d --wait` started all three services. In that copy, all 59 API checks, the 52 backend tests, lint and the 20 browser tests passed. See [docs/evidence/fresh-clone-check-2026-12-22.txt](docs/evidence/fresh-clone-check-2026-12-22.txt).
 
 ## 9. Limitations and next steps
 **Known limitations** (and what the app does instead)
@@ -355,7 +358,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 **What I did or decided myself:**
 - I installed and configured the toolchain myself, and when a scaffold was generated for me, I had it reverted so I could build the setup step by step and understand each part.
 - I reviewed and approved every commit of tasks 1–4, and set the working rules: from task 5 on, one branch and pull request per task, merge only when everything passes, a severity on every defect.
-- I challenged the sick-leave rule with a planned operation backed by a medical certificate, which changed the decision: future sick leave stays allowed and the manager judges the certificate (section 3).
+- I challenged the sick-leave rule with a planned operation backed by a medical certificate, which changed the decision: future sick leave stays allowed and the manager judges the certificate (section 3). Trying it by hand, I then found it could be sent without any note, so the note is now required for it (D18).
 - Looking at the database, I noticed the three seed accounts share one password hash, and chose to explain it (section 7) rather than change a migration on submission day.
 - I asked for the Refresh button after reasoning that an employee wouldn't see a manager's decision without reloading, and had the cut-off badge (D14) fixed and a full regression run before anything was merged.
 - I questioned JPQL against Querydsl (performance, debugging, DTO projections) and the testing approach (no Mockito, since nothing external needs faking), and kept both with the reasons in section 3. I also chose not to use Lombok.

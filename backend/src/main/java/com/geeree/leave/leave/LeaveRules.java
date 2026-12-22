@@ -41,6 +41,18 @@ public final class LeaveRules {
         return errors;
     }
 
+    /**
+     * Sick leave booked ahead (starting after today) must say what backs it, such as a medical
+     * certificate or doctor's note, because the manager checks it before approving. Returns the
+     * message, or null when the note is fine. A note of only spaces counts as no note.
+     */
+    public static String checkNote(LeaveType type, LocalDate start, String note, LocalDate today) {
+        if (type == LeaveType.SICK && start != null && start.isAfter(today) && (note == null || note.isBlank())) {
+            return "Sick leave booked ahead needs a note, for example the medical certificate or doctor's note.";
+        }
+        return null;
+    }
+
     /** Monday to Friday between start and end, both included. Public holidays are not handled. */
     public static int workingDays(LocalDate start, LocalDate end) {
         int days = 0;

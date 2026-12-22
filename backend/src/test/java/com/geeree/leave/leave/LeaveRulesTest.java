@@ -40,6 +40,21 @@ class LeaveRulesTest {
     }
 
     @Test
+    void sickLeaveBookedAheadNeedsANote() {
+        assertThat(LeaveRules.checkNote(LeaveType.SICK, TODAY.plusDays(1), null, TODAY)).contains("note");
+        assertThat(LeaveRules.checkNote(LeaveType.SICK, MONDAY, "   ", TODAY)).isNotNull();
+        assertThat(LeaveRules.checkNote(LeaveType.SICK, MONDAY, "Medical certificate for knee surgery", TODAY)).isNull();
+    }
+
+    @Test
+    void noteStaysOptionalForSickLeaveFromTodayOrEarlierAndForOtherTypes() {
+        assertThat(LeaveRules.checkNote(LeaveType.SICK, TODAY, null, TODAY)).isNull();
+        assertThat(LeaveRules.checkNote(LeaveType.SICK, TODAY.minusDays(3), null, TODAY)).isNull();
+        assertThat(LeaveRules.checkNote(LeaveType.ANNUAL, MONDAY, null, TODAY)).isNull();
+        assertThat(LeaveRules.checkNote(LeaveType.OTHER, MONDAY, " ", TODAY)).isNull();
+    }
+
+    @Test
     void weekendOnlyRequestIsRefused() {
         assertThat(LeaveRules.checkDates(LeaveType.ANNUAL, SATURDAY, SATURDAY.plusDays(1), TODAY)).containsKey("endDate");
     }

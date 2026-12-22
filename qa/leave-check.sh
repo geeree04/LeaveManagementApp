@@ -59,6 +59,7 @@ echo "-- leave rules (task #6)"
 check "Annual leave starting yesterday"                      400 "$(call alice POST /api/leave-requests "$(req ANNUAL "$(date -d "$TODAY -1 day" +%F)" "$TODAY")")"
 check "End date before start date"                           400 "$(call alice POST /api/leave-requests "$(req ANNUAL "$(day 2)" "$(day 1)")")"
 check "Weekend only (Sat-Sun)"                               400 "$(call alice POST /api/leave-requests "$(req ANNUAL "$(day 5)" "$(day 6)")")"
+check "Sick leave booked ahead without a note"               400 "$(call alice POST /api/leave-requests "$(req SICK "$(day 2)" "$(day 2)")")"
 check "Overlaps Alice's own pending request"                 409 "$(call alice POST /api/leave-requests "$(req OTHER "$(day 1)" "$(day 2)")")"
 check "Same dates for Bob are fine"                          201 "$(call bob POST /api/leave-requests "$(req ANNUAL "$(day 0)" "$(day 1)")")"
 B1=$(id_of)
