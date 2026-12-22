@@ -111,6 +111,8 @@ test('sick leave booked ahead asks for a note, such as the medical certificate',
   await page.getByRole('combobox', { name: 'Type' }).click()
   await page.getByRole('option', { name: 'Annual leave' }).click()
   await expect(page.getByText('Note (optional)')).toBeVisible()
+})
+
 test('a "Past leave" heading separates past leave from leave still to come', async ({ page }) => {
   await signIn(page, ALICE)
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
