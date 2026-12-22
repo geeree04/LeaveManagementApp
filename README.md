@@ -56,14 +56,13 @@ Employees ask for time off through informal messages, then lose track of what th
 - Submission: the brief says to submit "through the channel provided", and the email names none, so I'll reply to the assessment email with the public repo link. Neither gives a time on 22 Dec, so I'm treating the deadline as 21 Dec end of day (Mauritius time), with 22 Dec as a buffer.
 - The email invites questions, but the brief says not to contact HR or the hiring team for clarification (§3). I'm following the brief and recording assumptions here instead.
 - All seeded users and passwords are fake and labelled as test accounts (e.g. `alice.employee@example.test`).
-- Sick leave may also be booked **ahead**, for example a planned operation the doctor has already certified. The app has no file uploads, so the employee mentions the medical certificate in the note, and the manager's approval is the check. _(Added 20 Dec, after the plan was written.)_ Since 22 Dec the note is **required** for sick leave that starts after today, and a note of only spaces doesn't count (D18).
+- Sick leave may also be booked **ahead**, for example a planned operation the doctor has already certified. The app has no file uploads, so the employee mentions the medical certificate in the note, and the manager's approval is the check. _(Added 20 Dec, after the plan was written.)_ _(Changed 22 Dec: the note is now required for it, see section 2.)_
 
 ### 1.5 Proposed rules
 - An end date can't be before its start date.
 - A request can't start in the past, except Sick leave, which may start up to 30 days back.
-- Sick leave that starts after today needs a note (for example the medical certificate or doctor's note); for all other requests the note is optional.
 - A request must contain at least one working day (Mon–Fri).
-- The note is optional and at most 500 characters; the rejection comment is required and at most 500 characters.
+- The note is optional and at most 500 characters; the rejection comment is required and at most 500 characters. _(Changed 22 Dec: the note is required for sick leave that starts after today, see section 2.)_
 - A request can't overlap the employee's own Pending or Approved requests.
 - A rejection must include a comment.
 - Only Pending requests can be approved, rejected or cancelled. Acting on a request that is no longer Pending returns 409 Conflict with a clear message.
@@ -74,8 +73,10 @@ Employees ask for time off through informal messages, then lose track of what th
 | Screen | Who | Contents | States to handle |
 |---|---|---|---|
 | Sign in | Everyone | Email, password, error message | Wrong credentials, server unreachable, session expired |
-| My requests | Employee | New request form; list of own requests (upcoming first, soonest at the top, then a "Past leave" heading and past leave, most recent first) with status badge, days, manager comment, decision date; Cancel button on Pending | Empty list, saving, validation errors from the API, success confirmation |
+| My requests | Employee | New request form; list of own requests with status badge, days, manager comment, decision date; Cancel button on Pending | Empty list, saving, validation errors from the API, success confirmation |
 | Requests to review | Manager | Pending queue (oldest first) with employee, dates, days, type, note; Approve / Reject (comment box); tab or filter for decided requests | Empty queue, already-decided (409), success confirmation |
+
+_(Changed 22 Dec, see section 2: a Refresh button on both lists, and the employee's list order with a "Past leave" heading.)_
 
 All actions are buttons or links reachable with Tab and usable with Enter/Space, with visible focus and labelled form fields.
 
@@ -128,6 +129,9 @@ _(Add an entry with the date whenever the plan above changes.)_
 | 20 Dec | The day-by-day schedule is compressed: tasks 1–4 on 20 Dec, the rest on 21 Dec, with 22 Dec kept as a buffer. | Work started later than planned; the task order and scope are unchanged. |
 | 20 Dec | Stronger testing than section 1.8. Added: (1) automated backend integration tests (JUnit + Testcontainers against a real PostgreSQL 18) for each feature, including the leave rules and access rules; (2) `qa/run-all.sh`, which re-runs every direct API check script as a regression run before each commit; (3) every defect gets a severity (Critical / Major / Minor / Trivial). The manual end-to-end journey stays as planned; an automated browser run of the main path is added only if time allows. Frontend component tests are not planned (listed as a limitation). | Automated tests are optional in the brief, but the rules and access checks are the riskiest part, and repeatable tests show they still hold after every change. Three small screens are covered better by the end-to-end pass than by component tests. |
 | 20 Dec | Added work outside the original 11 tasks, each with its own issue and pull request: CI on every pull request (#22), a security and performance pass (#23), and a full-journey browser test with an automatic accessibility scan (#24). Each task now goes through a branch and pull request, merged only when all tests pass, not only task 9 | Reliability is what the brief scores, so the effort goes into proving the app works and is safe rather than into more features. Pull requests per task give a reviewable history |
+| 22 Dec | A Refresh button on both lists (section 1.5b). | Without it, an employee had to reload the tab to see a decision, and the manager to see a new request. |
+| 22 Dec | The employee's list shows leave that hasn't ended yet first (soonest at the top), then a "Past leave" heading and past leave, most recent first (section 1.5b). | Sorting by first day, latest first, put leave months away above next week's. I noticed it while using the app. |
+| 22 Dec | Sick leave that starts after today needs a note, such as the medical certificate or doctor's note; a note of only spaces doesn't count. Sick leave from today or earlier, and other types, keep the note optional (sections 1.4, 1.5). | Defect D18: the app let me send future sick leave with no note, though section 1.4 relies on the note to tell the manager what backs it. |
 
 ## 3. Decision log
 | Date | Decision | Why | User impact | How it's verified |
@@ -191,39 +195,42 @@ Each row says **how it was executed**, so automated runs are never presented as 
 
 Screenshots of every screen and state are in [`docs/evidence/screens`](docs/evidence/screens) (taken on a freshly reset database on 22 Dec, with the final code). Files ending in `-stubbed` show a state that is hard to reach on purpose (empty lists, server down), produced by replacing the API reply in the browser; the screen itself is real. The older `docs/evidence/7-*`, `8-*` and `9-*` screenshots were taken as each task was merged and are linked from those pull requests; `7-*` and `8-*` show the colours from before the contrast fix (D11).
 
-| # | Scenario | Steps | Expected | Result | How executed | Evidence |
-|---|---|---|---|---|---|---|
-| 1 | Start from scratch | `cp .env.example .env`, `docker compose up --build -d --wait` | 3 healthy containers, app on port 8080 | Pass | Auto (CI job "Docker stack") + Claude | CI runs |
-| 2 | Sign in, wrong password | Wrong password for Alice | "Wrong email or password.", stays on sign-in | Pass | Auto (`employee.spec.js`, `auth-check.sh`) | screens/03 |
-| 3 | Sign in, empty fields | Press Sign in with nothing typed | "Enter your email and password." | Pass | Claude | screens/02 |
-| 4 | Server unreachable | Sign in while the API can't be reached | "Can't reach the server…" | Pass (stubbed) | Claude | screens/04 |
-| 5 | Session expired | Session ends, then an action | Back to sign-in with "Your session has expired" and no other error | Pass after fix D12 | Auto (`employee.spec.js`) | screens/05 |
-| 6 | Too many sign-ins | 70 fast wrong sign-ins | 429 after the burst, clear message | Pass | Claude (curl) | [rate-limit](docs/evidence/rate-limit-2026-12-20.txt) |
-| 7 | Employee requests leave | Annual, Mon–Sun, with note | 201, Pending, "5 working days", toast | Pass | Auto (`employee.spec.js`, `LeaveApiIntegrationTest`) | screens/13, 14 |
-| 8 | Missing fields | Send with no dates | Message under each date field | Pass | Auto (`accessibility.spec.js`) + Claude | screens/11 |
-| 9 | Date rules | Past start (annual), end before start, weekend only, sick 31 days back | 400 with a message on the right field | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) | screens/15 (overlap), [7-05](docs/evidence/7-05-past-date-refused.png) |
-| 10 | Sick leave backdating | Sick leave starting 30 days ago | Accepted; hint shown | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`) | screens/12 |
-| 11 | Overlap with own request | Same dates again | 409 "These dates overlap…" | Pass | Auto (all three levels) | screens/15 |
-| 12 | Cancel a pending request | Cancel, confirm | Cancelled; no Cancel button after | Pass | Auto (`employee.spec.js`) | screens/16 |
-| 13 | Empty list | Employee with no requests | Friendly empty message | Pass (stubbed) | Claude | screens/18 |
-| 14 | Manager queue | Sign in as Maria | Pending only, oldest first, "Also off" where dates overlap | Pass | Auto (`manager.spec.js`, `WhoElseIsOffTest`) | screens/20 |
-| 15 | Approve with comment | Approve, comment | Approved; who and when saved; employee sees it | Pass | Auto (`manager.spec.js`, `journey.spec.js`) | screens/21, 22, 28 |
-| 16 | Reject needs a reason | Reject with no reason, then with one | Error first; then Rejected and employee sees the reason | Pass | Auto (all three levels) | screens/23, 28 |
-| 17 | Filters | Approved, Rejected, All | Matching requests with decision details | Pass | Auto (`accessibility.spec.js` opens each) + Claude | screens/24–26 |
-| 18 | First action wins | Employee cancels while manager decides | 409 "Already changed", list refreshes | Pass | Auto (`manager.spec.js`, `LeaveApiIntegrationTest`) | screens/27 |
-| 19 | Empty queue | Nothing pending | "Nothing to review" | Pass (stubbed) | Claude | screens/30 |
-| 20 | Access rules | Employee uses manager actions; another employee's request; signed out | 403 / 403 / 401 | Pass | Auto (`LeaveApiIntegrationTest`, `leave-check.sh`) | [regression](docs/evidence/regression-security-2026-12-20.txt) |
-| 21 | Security | Injection text, extra fields, headers, hidden endpoints, session id rotation | Nothing changes or leaks | Pass | Auto (`SecurityIntegrationTest`, `security-check.sh`, `security.spec.js`) | PR #25 |
-| 22 | Performance | List 60+ requests | At most 3 SQL statements | Pass | Auto (`QueryCountTest`) | PR #25, #27 |
-| 23 | Keyboard only | Whole journey without a mouse | Every action reachable, focus visible | Pass | Auto (`employee.spec.js`, `manager.spec.js`, `refresh.spec.js` use only the keyboard for their key steps) + Claude; not repeated by hand | screens/17 |
-| 24 | Accessibility scan | axe, WCAG 2.1 AA, every screen and dialog | No violations | Pass after fix D11 | Auto (`accessibility.spec.js`) | PR #26 |
-| 25 | Phone width | 390 px wide | Usable; tables scroll sideways | Pass after fix D13 | Claude | screens/19, 29 |
-| 26 | Data survives restart | `docker compose down` then `up`; restart backend | Same data; healthy | Pass | Claude | [restart check](docs/evidence/restart-check-2026-12-21.txt) |
-| 27 | Using the app by hand | Sign in with the test accounts, send and decide requests, check what is stored | Works; data stored as expected | Pass | Me (browser and DBeaver, 22 Dec); the whole journey is also automated (`journey.spec.js`) | D14 and the seed-hash note in section 7 came from this |
-| 28 | Fresh clone | Clone into a new folder, follow only this README | App runs, tests pass | Pass | Claude, in a new folder on my laptop | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-22.txt) |
-| 29 | Refresh | Both pages open; employee sends a request; manager presses Refresh, approves; employee presses Refresh (keyboard) | Each sees the other's change without reloading the tab | Pass | Auto (`refresh.spec.js`) | screens/10, 20 |
-| 30 | Long comments | Manager approves with a long comment; employee table at 1280 and 1024 px | Every status badge shows its whole word | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
-| 31 | Sick leave booked ahead | Future sick leave with no note, then only spaces; same from today; annual leave with no note | Future sick leave refused with "needs a note" on the note field; the others accepted | Pass after fix D18 | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) + Me (found it by hand) | – |
+Unless a row says otherwise, the **precondition** is the stack running on a fresh database with the seed data (Alice and Bob as employees, Maria as manager, password `Password123!`, a few seeded requests), and the **test data** is the dates, notes and comments in the Steps column. Automated tests make their own requests on dates far ahead (2030 to 2065) so they don't collide with each other.
+
+| # | Scenario | Preconditions | Steps and test data | Expected | Actual | Result | How executed | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Start from scratch | Docker running, ports 8080 and 5432 free, no `.env` yet | `cp .env.example .env`, `docker compose up --build -d --wait` | 3 healthy containers, app on port 8080 | db, backend and frontend reported Healthy; the sign-in page loads on 8080 | Pass | Auto (CI job "Docker stack") + Claude | CI runs |
+| 2 | Sign in, wrong password | Signed out | Alice's email, password `wrong-password` | "Wrong email or password.", stays on sign-in | API answers 401; the page shows "Wrong email or password." and stays on sign-in | Pass | Auto (`employee.spec.js`, `auth-check.sh`) | screens/03 |
+| 3 | Sign in, empty fields | Signed out | Press Sign in with nothing typed | "Enter your email and password." | That message is shown; no request is sent | Pass | Claude | screens/02 |
+| 4 | Server unreachable | Signed out; API reply replaced by a network failure | Sign in as Alice | "Can't reach the server…" | "Can't reach the server. Check your connection and try again." | Pass (stubbed) | Claude | screens/04 |
+| 5 | Session expired | Signed in as Alice; session cookie then removed | Cancel a request | Back to sign-in with "Your session has expired" and no other error | Sign-in page with "Your session has expired. Please sign in again." and no "Couldn't cancel" message | Pass after fix D12 | Auto (`employee.spec.js`) | screens/05 |
+| 6 | Too many sign-ins | Signed out, one IP address | 70 fast sign-ins with a wrong password | 429 after the burst, clear message | 49 × 401, then 21 × 429 | Pass | Claude (curl) | [rate-limit](docs/evidence/rate-limit-2026-12-20.txt) |
+| 7 | Employee requests leave | Signed in as Alice | Annual leave, Monday to Sunday, note "E2E trip …" | 201, Pending, "5 working days", toast | "5 working days" hint; "Request sent" toast; new row Pending, "Waiting for a decision" | Pass | Auto (`employee.spec.js`, `LeaveApiIntegrationTest`) | screens/13, 14 |
+| 8 | Missing fields | Signed in as Alice | Send with no dates | Message under each date field | "Choose a start date." and "Choose an end date." under the fields | Pass | Auto (`accessibility.spec.js`) + Claude | screens/11 |
+| 9 | Date rules | Signed in as Alice; "today" fixed in the backend tests | Annual leave starting yesterday; end before start; Saturday–Sunday only; sick leave 31 days back | 400 with a message on the right field | 400 each time, with the message on `startDate` or `endDate`; the page shows it under that field | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) | screens/15 (overlap), [7-05](docs/evidence/7-05-past-date-refused.png) |
+| 10 | Sick leave backdating | Signed in as Alice | Sick leave starting 30 days ago | Accepted; hint shown | 201 Created; "Sick leave can start up to 30 days ago." shown when Sick is picked | Pass | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`) | screens/12 |
+| 11 | Overlap with own request | Alice has a pending request | Same dates again | 409 "These dates overlap…" | 409; "These dates overlap one of your pending or approved requests." | Pass | Auto (all three levels) | screens/15 |
+| 12 | Cancel a pending request | Alice has a pending request | Cancel, confirm in the dialog | Cancelled; no Cancel button after | Row shows Cancelled; its Cancel button is gone | Pass | Auto (`employee.spec.js`) | screens/16 |
+| 13 | Empty list | Signed in as Alice; list reply replaced by an empty list | Open the page | Friendly empty message | "You haven't requested any time off yet…" | Pass (stubbed) | Claude | screens/18 |
+| 14 | Manager queue | Pending requests from Alice and Bob | Sign in as Maria | Pending only, oldest first, "Also off" where dates overlap | "To review" lists pending requests, oldest sent first; overlapping requests show who else is off | Pass | Auto (`manager.spec.js`, `WhoElseIsOffTest`) | screens/20 |
+| 15 | Approve with comment | Alice has a pending request; Maria signed in | Approve with comment "Enjoy your break" | Approved; who and when saved; employee sees it | Approved; Alice sees the comment, "Maria Test (manager)" and the date and time | Pass | Auto (`manager.spec.js`, `journey.spec.js`) | screens/21, 22, 28 |
+| 16 | Reject needs a reason | A pending request; Maria signed in | Reject with no reason, then with "Release week, please pick other dates" | Error first; then Rejected and employee sees the reason | Blank reason refused with a message (API 400); with a reason, Rejected and Alice sees it | Pass | Auto (all three levels) | screens/23, 28 |
+| 17 | Filters | Decided requests exist; Maria signed in | Approved, Rejected, All | Matching requests with decision details | Each filter shows only matching requests, with comment, decider and date | Pass | Auto (`accessibility.spec.js` opens each) + Claude | screens/24–26 |
+| 18 | First action wins | A pending request open on Maria's screen | Alice cancels, then Maria approves | 409 "Already changed", list refreshes | 409; "Already changed" message; the list reloads | Pass | Auto (`manager.spec.js`, `LeaveApiIntegrationTest`) | screens/27 |
+| 19 | Empty queue | Maria signed in; queue reply replaced by an empty list | Open "To review" | "Nothing to review" | "Nothing to review. All requests have a decision." | Pass (stubbed) | Claude | screens/30 |
+| 20 | Access rules | Seed users | Alice calls manager endpoints; Bob cancels Alice's request; signed-out calls | 403 / 403 / 401 | 403 / 403 / 401 | Pass | Auto (`LeaveApiIntegrationTest`, `leave-check.sh`) | [regression](docs/evidence/regression-security-2026-12-20.txt) |
+| 21 | Security | Seed users | Script and SQL text in notes and comments, extra JSON fields, headers, hidden endpoints, session id after sign-in | Nothing changes or leaks | Text shown as text and never run; extra fields ignored; security headers present; hidden endpoints refused; session id changes at sign-in | Pass | Auto (`SecurityIntegrationTest`, `security-check.sh`, `security.spec.js`) | PR #25 |
+| 22 | Performance | 60+ requests in the database | Load the manager list and "My requests" | At most 3 SQL statements | Statement count asserted: at most 3 (manager list), at most 2 (my requests) | Pass | Auto (`QueryCountTest`) | PR #25, #27 |
+| 23 | Keyboard only | Signed out | Whole journey without a mouse | Every action reachable, focus visible | Every step done with Tab, Enter and Space; focus ring visible | Pass | Auto (`employee.spec.js`, `manager.spec.js`, `refresh.spec.js` use only the keyboard for their key steps) + Claude; not repeated by hand | screens/17 |
+| 24 | Accessibility scan | Each screen and dialog open | axe scan, WCAG 2.1 AA | No violations | 0 violations | Pass after fix D11 | Auto (`accessibility.spec.js`) | PR #26 |
+| 25 | Phone width | Signed in as Alice, then Maria | Viewport 390 px wide | Usable; tables scroll sideways | Form stacks in one column; tables scroll sideways; Sign out stays visible | Pass after fix D13 | Claude | screens/19, 29 |
+| 26 | Data survives restart | Stack running with data | `docker compose down` then `up`; restart backend | Same data; healthy | Same 7 requests and 3 users after down/up; health UP after the backend restart | Pass | Claude | [restart check](docs/evidence/restart-check-2026-12-21.txt) |
+| 27 | Using the app by hand | My local stack with seed data | Sign in with the test accounts, send and decide requests, check what is stored | Works; data stored as expected | Worked; found the cut status badge (D14) and the shared seed password hash (section 7) | Pass | Me (browser and DBeaver, 22 Dec); the whole journey is also automated (`journey.spec.js`) | D14, section 7 |
+| 28 | Fresh clone | A new empty folder | Clone from GitHub, follow only this README | App runs, tests pass | Stack healthy; all API, backend and browser tests passed | Pass | Claude, in a new folder on my laptop | [fresh-clone check](docs/evidence/fresh-clone-check-2026-12-22.txt) |
+| 29 | Refresh | Alice and Maria signed in, in two windows | Alice sends a request; Maria presses Refresh and approves; Alice presses Refresh (keyboard) | Each sees the other's change without reloading the tab | Maria's queue shows the new request after Refresh; Alice's row shows Approved after Refresh | Pass | Auto (`refresh.spec.js`) | screens/10, 20 |
+| 30 | Long comments | A request approved with a long comment | Employee table at 1280 and 1024 px | Every status badge shows its whole word | No badge text cut off at either width (before the fix, 31 were cut) | Pass after fix D14 | Auto (`badges.spec.js`) | screens/28 |
+| 31 | Sick leave booked ahead | Signed in as Alice | Sick leave in the future with no note, then a note of only spaces; sick leave from today with no note; annual leave with no note | Future sick leave refused with "needs a note" on the note field; the others accepted | Future sick leave: 400 with the message on `note`, also shown under the field; the other three accepted | Pass after fix D18 | Auto (`LeaveRulesTest`, `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`) + Me (found it by hand) | [sick-note](docs/evidence/sick-note-required-2026-12-22.png) |
+| 32 | List order | Alice has past and upcoming leave | Open "My requests" | Upcoming leave first, soonest at the top; then a "Past leave" heading and past leave, most recent first | That order; the heading sits right after the requests that haven't ended | Pass | Auto (`MyRequestsOrderTest`, `employee.spec.js`) | [past-leave](docs/evidence/past-leave-heading-2026-12-22.png) |
 
 **Totals on 22 Dec (final code):** backend 52 tests, API checks 59 in 3 scripts, browser tests 21 (including the accessibility scan), all passing; plus the 26 screenshots.
 
@@ -298,7 +305,7 @@ The API checks and browser tests add requests on dates years ahead, so they can 
 |---|---|---|
 | Sign in / out, session expiry message | **Working, verified** | `AuthIntegrationTest`, `auth-check.sh`, browser tests, screenshots |
 | Employee: request, see status and decision, cancel while pending | **Working, verified** | `LeaveApiIntegrationTest`, `leave-check.sh`, `employee.spec.js`, `journey.spec.js` |
-| All date and overlap rules (README 1.5) | **Working, verified** | `LeaveRulesTest` (fixed "today"), integration tests, curl checks |
+| All date and overlap rules (README 1.5, with the 22 Dec change in section 2) | **Working, verified** | `LeaveRulesTest` (fixed "today"), integration tests, curl checks |
 | Manager: queue, filters, approve, reject with reason, "who else is off" | **Working, verified** | `manager.spec.js`, `WhoElseIsOffTest`, `journey.spec.js` |
 | Refresh button on both lists | **Working, verified** | `refresh.spec.js` |
 | First action wins (409) | **Working, verified** | Integration test and a two-browser test |
