@@ -45,7 +45,7 @@ export function ManagerPage() {
         <div>
           <Title order={2} size="h3">Leave requests</Title>
           <Text size="sm" c="dimmed">
-            {pending ? 'Oldest first, so nobody waits longest.' : 'Every request with this status.'}
+            {pending ? 'Oldest requests first.' : 'Every request with this status.'}
           </Text>
         </div>
         <Group gap="sm" align="center">
