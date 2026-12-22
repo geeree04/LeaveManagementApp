@@ -89,3 +89,20 @@ test('an expired session returns to sign-in with one clear message (D12)', async
   await expect(page.getByText('Your session has expired. Please sign in again.')).toBeVisible()
   await expect(page.getByText("Couldn't cancel")).toHaveCount(0)
 })
+
+test('a "Past leave" heading separates past leave from leave still to come', async ({ page }) => {
+  await signIn(page, ALICE)
+  await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
+  // The seed data always has past leave for Alice (two weeks before the database was made), so the heading shows.
+  const divider = page.getByRole('columnheader', { name: 'Past leave' })
+  await expect(divider).toBeVisible()
+
+  // It sits right after the requests that haven't ended yet (today in Mauritius time).
+  const mine = await page.evaluate(() => fetch('/api/leave-requests/mine').then((r) => r.json()))
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Indian/Mauritius' }).format(new Date())
+  const notEnded = mine.filter((r) => r.endDate >= today).length
+  const rows = page.locator('tbody tr')
+  await expect(rows.nth(notEnded)).toHaveText('Past leave')
+  await expect(page.getByRole('columnheader', { name: 'Past leave' })).toHaveCount(1)
+  await shot(page, 'past-leave-heading')
+})
